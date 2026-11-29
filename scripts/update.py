@@ -111,6 +111,42 @@ try:
 except Exception as ex:
     print("Détention indisponible:", ex)
 
+# ---------- Salaires (tous les rosters de la ligue) ----------
+salary, all_sal, payroll = {}, [], {}
+try:
+    hdr2 = {}
+    s2, sw = os.environ.get("ESPN_S2"), os.environ.get("SWID")
+    if s2 and sw:
+        hdr2["Cookie"] = f"espn_s2={s2}; SWID={sw}"
+    data = http_json("https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/"
+                     f"{Y}/segments/0/leagues/{cfg['league_id']}?view=mRoster&view=mDraftDetail&view=mSettings&view=mTeam", hdr2)
+    id2name, keeper, owner_of = {}, {}, {}
+    for t in data.get("teams", []):
+        owner = t.get("name") or ((t.get("location") or "") + " " + (t.get("nickname") or "")).strip() or str(t.get("id"))
+        for e in (t.get("roster") or {}).get("entries", []):
+            pe = e.get("playerPoolEntry") or {}
+            nm = clean((pe.get("player") or {}).get("fullName", ""))
+            id2name[e.get("playerId")] = nm
+            owner_of[nm] = owner
+            if pe.get("keeperValue"):
+                keeper[nm] = pe["keeperValue"]
+    bids = {}
+    for pk in (data.get("draftDetail") or {}).get("picks", []):
+        nm = id2name.get(pk.get("playerId"))
+        if nm and pk.get("bidAmount"):
+            bids[nm] = pk["bidAmount"]
+    for nm in set(keeper) | set(bids):
+        salary[nm] = keeper.get(nm) or bids.get(nm)
+    for nm, v in salary.items():
+        payroll[owner_of.get(nm, "?")] = payroll.get(owner_of.get(nm, "?"), 0) + v
+    all_sal = sorted(({"player": nm, "owner": owner_of.get(nm, "?"), "salary": v} for nm, v in salary.items()),
+                     key=lambda x: -x["salary"])[:80]
+    print("SALAIRES: keeperValue", len(keeper), "| enchères du draft", len(bids), "| total", len(salary))
+    print("EXEMPLES SALAIRES:", list(salary.items())[:5])
+    print("REGLAGES DRAFT:", json.dumps((data.get("settings") or {}).get("draftSettings"))[:300])
+except Exception as exc:
+    print("Salaires indisponibles:", exc)
+
 # ---------- Joueurs libres + blessés (opportunités) ----------
 fas = lg.free_agents(size=cfg["pool_size"])
 print("JOUEURS LIBRES RECUS:", len(fas))
@@ -159,6 +195,7 @@ def make_row(p):
         "b2b": sum(1 for a, b in zip(sch, sch[1:]) if (b - a).days == 1),
         "buzz": text.count(clean(p.name)),
         "rookie": clean(p.name) in rookie_names,
+        "salary": salary.get(clean(p.name)),
         "oppo": ["%s (%s min)" % (x["name"], x["min"]) for x in outs],
         "oppoMin": round(min(sum(x["min"] for x in outs), 60), 1),
         "stats": {c: round(s15.get(c) or 0, 2) for c in CATS},
@@ -319,6 +356,7 @@ for r in rows + roster_rows:
 
 now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 out = {"updated": now, "weekEnd": str(this_end), "cats": CATS, "matchup": matchup,
-       "roster": roster_rows, "players": rows}
+       "roster": roster_rows, "players": rows,
+       "untouchables": cfg.get("untouchables", []), "salaries": all_sal, "payroll": payroll}
 json.dump(out, open("docs/data.json", "w"), ensure_ascii=False)
 print(len(rows), "joueurs écrits |", len(roster_rows), "dans mon roster")
