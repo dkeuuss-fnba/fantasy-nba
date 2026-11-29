@@ -2,65 +2,80 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Waivers NBA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f4f7;--sf:#fff;--ink:#14202b;--mut:#66727f;--ln:#dde2e8;--ac:#2f5bea;--acs:#e6ecff;--ok:#1f8a4c;--oks:#e3f5ea;--ko:#c92a2a;--kos:#fde8e8;--am:#b86e00;--ams:#fff1d6}
-@media(prefers-color-scheme:dark){:root{--bg:#0e141b;--sf:#17202a;--ink:#e8edf2;--mut:#8f9ca9;--ln:#2a3541;--ac:#7c9dff;--acs:#1f2b4d;--ok:#4cc77d;--oks:#173325;--ko:#ff7a7a;--kos:#3a1d1d;--am:#f2b04a;--ams:#3a2c10}}
+:root{--bg:#f1f2f4;--sf:#fff;--sf2:#f6f7f9;--ink:#10151c;--mut:#5d6877;--ln:#dde1e7;--red:#d4141c;--ac:#1d4ed8;--acs:#e3ebff;--ok:#16794a;--oks:#dff3e8;--ko:#c01821;--kos:#fde6e7;--am:#9a5b00;--ams:#fff0d1;--cond:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#090c11;--sf:#131920;--sf2:#18202a;--ink:#eef1f5;--mut:#8b97a7;--ln:#263040;--red:#ff3b3b;--ac:#6f9bff;--acs:#1a2a52;--ok:#45d08a;--oks:#12301f;--ko:#ff6b72;--kos:#3a181b;--am:#f2b04a;--ams:#3a2c10}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{padding:14px 16px 0;max-width:1100px;margin:auto}
-h1{font-size:20px;margin:0}h2{font-size:17px;margin:0 0 4px}h3{font-size:15px;margin:0}
+h1,h2,h3,nav button,.subnav button,th,.wm,.tile b{font-family:var(--cond)}
+h2{font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;margin:0 0 4px}
+h3{font-size:18px;font-weight:700;margin:0}
 .mut{color:var(--mut);font-size:13px}
-nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln);margin-top:10px;display:flex;gap:4px;overflow-x:auto;padding:0 12px}
-nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font:inherit;font-weight:600;padding:12px 14px;cursor:pointer;white-space:nowrap}
-nav button.on{color:var(--ink);border-color:var(--ac)}
-nav button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-main{max-width:1100px;margin:auto;padding:16px}
-main.wide{max-width:1200px}
-section[hidden]{display:none}
-.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:14px;margin-bottom:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
-.tile{background:var(--sf);border:1px solid var(--ln);border-left:5px solid var(--ln);border-radius:8px;padding:10px 12px}
+header.top{background:#05070a;color:#fff;border-bottom:4px solid var(--red);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(16px,calc(50% - 560px))}
+.brand{display:flex;gap:10px;align-items:center}
+.mark{background:var(--red);color:#fff;font:800 26px/1 var(--cond);width:38px;height:38px;display:grid;place-items:center;border-radius:4px}
+.wm{font-weight:800;font-size:26px;letter-spacing:.04em;line-height:1}
+.sub9{font-size:12px;color:#9aa6b5;text-transform:uppercase;letter-spacing:.08em}
+.status{display:flex;gap:8px;align-items:center;font-size:13px;color:#c5cdd8}
+.dot{width:9px;height:9px;border-radius:50%;background:#7b8696}.dot.ok{background:#32d583}.dot.ko{background:#ff4d4f}
+nav{position:sticky;top:0;z-index:5;background:#0d1219;display:flex;overflow-x:auto;padding:0 max(8px,calc(50% - 560px))}
+nav button{flex:1 0 auto;background:none;border:0;border-bottom:4px solid transparent;color:#9aa6b5;font-size:19px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:11px 20px;cursor:pointer}
+nav button:hover{color:#fff}nav button.on{color:#fff;border-color:var(--red)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,th:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.subnav{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.subnav button{background:var(--sf);color:var(--mut);border:1px solid var(--ln);border-radius:99px;font-size:16px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:6px 16px;cursor:pointer}
+.subnav button.on{background:var(--red);border-color:var(--red);color:#fff}
+main{max-width:1120px;margin:auto;padding:18px 16px}main.wide{max-width:1240px}
+section[hidden],.pane[hidden]{display:none}
+.card{background:var(--sf);border:1px solid var(--ln);border-top:3px solid var(--red);border-radius:6px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.tile{background:var(--sf);border:1px solid var(--ln);border-left:6px solid var(--ln);border-radius:6px;padding:10px 12px}
 .tile.win_big,.tile.win_close{border-left-color:var(--ok)}.tile.lose_big,.tile.lose_close{border-left-color:var(--ko)}
-.tile b{font-size:17px}.tile .st{font-size:13px;font-weight:600}
+.tile b{font-size:28px;font-weight:800;line-height:1}.tile .st{font-family:var(--cond);font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-top:4px}
 .win_big .st,.win_close .st{color:var(--ok)}.lose_big .st,.lose_close .st{color:var(--ko)}
 .row{display:flex;justify-content:space-between;gap:8px;font-size:13px}
-.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;background:var(--acs);color:var(--ac);margin:0 4px 4px 0}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:2px 8px;background:var(--acs);color:var(--ac);margin:0 4px 4px 0}
 .chip.ok{background:var(--oks);color:var(--ok)}.chip.ko{background:var(--kos);color:var(--ko)}.chip.am{background:var(--ams);color:var(--am)}
-.sw{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}
+.sw{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;font-size:16px}
 .add{color:var(--ok);font-weight:700}.drop{color:var(--ko);font-weight:700}
-.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-input[type=text],select{background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:7px 10px;font:inherit}
-.tw{overflow:auto;border:1px solid var(--ln);border-radius:10px;background:var(--sf)}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+input[type=text],select{background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:6px;padding:7px 10px;font:inherit}
+.tw{overflow:auto;border:1px solid var(--ln);border-radius:6px;background:var(--sf)}
 table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
 th,td{padding:6px 7px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
-th{position:sticky;top:0;background:var(--sf);color:var(--mut);font-weight:600}
+tbody tr:nth-child(even) td,tr:nth-child(even)>td{background:var(--sf2)}
+th{position:sticky;top:0;background:#05070a;color:#c5cdd8;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
 td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--sf);width:175px;min-width:175px;max-width:175px}
-.sc{font-weight:700;color:var(--ac)}
-.sl{display:grid;grid-template-columns:70px 1fr 30px;gap:8px;align-items:center;margin:6px 0}
-.sl input{width:100%}
-summary{cursor:pointer;padding:2px 0}details[open] summary{margin-bottom:8px}
-#sliders{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 18px}
-th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--ink)}th.on{color:var(--ac)}
+th:first-child{background:#05070a}
+.sc{font-weight:700;color:var(--red)}
+th.srt{cursor:pointer;user-select:none}th.srt:hover{color:#fff}th.on{color:#fff;box-shadow:inset 0 -3px var(--red)}
 .rkt td.top{background:var(--oks)}.rkt td.low{background:var(--kos)}.rkt tr.me td{font-weight:700}
+.sl{display:grid;grid-template-columns:70px 1fr 30px;gap:8px;align-items:center;margin:6px 0}.sl input{width:100%}
+#sliders{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 18px}
+summary{cursor:pointer;padding:2px 0;font-family:var(--cond);font-size:18px;font-weight:700;text-transform:uppercase}details[open] summary{margin-bottom:8px}
 label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
+.sug{border-bottom:1px solid var(--ln);padding:7px 0;font-size:14px}.sug:last-child{border:0}
 .empty{padding:18px;text-align:center;color:var(--mut)}
+@media(max-width:640px){nav button{font-size:16px;padding:10px 12px}.wm{font-size:22px}}
 </style></head><body>
-<header><h1>Waivers NBA · 9 catégories</h1><div class="mut" id="upd">Chargement des données…</div></header>
+<header class="top">
+ <div class="brand"><span class="mark">W</span><div><div class="wm">WAIVERS NBA</div><div class="sub9">9 catégories · salary cap</div></div></div>
+ <div class="status"><span class="dot" id="dot"></span><span id="upd">Chargement des données…</span></div>
+</header>
 <nav id="nav"></nav>
 <main id="main">
 <section id="tab-matchup" hidden>
- <div id="mu"></div>
- <div id="catch"></div>
-</section>
-<section id="tab-afaire" hidden>
- <h2>Échanges conseillés</h2><div class="mut" style="margin-bottom:8px">Ajoute un joueur libre en lâchant l'un de tes joueurs les plus faibles. Tes meilleurs joueurs et tes plus gros salaires sont protégés.</div>
- <div id="sug"></div>
- <h2 style="margin-top:20px">Opportunités : un titulaire est blessé</h2><div class="mut" style="margin-bottom:8px">Les remplaçants vont gagner des minutes. Ce sont les ajouts à saisir avant les autres managers.</div>
- <div id="opp"></div>
+ <div class="subnav"><button class="on" data-pane="p-mu">Vue d'ensemble</button><button data-pane="p-catch">Rattraper</button></div>
+ <div class="pane" id="p-mu"><div id="mu"></div></div>
+ <div class="pane" id="p-catch" hidden><div id="catch"></div></div>
 </section>
 <section id="tab-waivers" hidden>
+ <div class="subnav"><button class="on" data-pane="p-wtab">Joueurs libres</button><button data-pane="p-wadv">Conseils</button></div>
+ <div class="pane" id="p-wtab">
  <details class="card" id="set" open>
-  <summary><b>Ajuster ma recherche</b> <span class="mut">(priorités, calendrier, protections)</span></summary>
+  <summary>Ajuster ma recherche <span class="mut" style="font-family:system-ui;text-transform:none;font-weight:400;font-size:13px">(priorités, calendrier, protections)</span></summary>
   <label class="ck"><input type="checkbox" id="auto"><span>Priorités automatiques selon mon matchup<br><span class="mut">Désactivé, tu règles les curseurs toi-même (0 = on s'en fiche, 3 = priorité).</span></span></label>
   <div id="sliders"></div>
   <div class="sl" style="grid-template-columns:130px 1fr 30px;margin-top:8px"><span>Poids du Pr15</span><input type="range" id="prw" min="0" max="3" step="0.5" aria-label="Poids du Pr15"><span id="prwv"></span></div>
@@ -74,36 +89,46 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
   <label class="ck"><input type="checkbox" id="core"><span>Protéger mes meilleurs joueurs dans les échanges conseillés<br><span class="mut">Seuls mes 4 plus faibles peuvent être lâchés, jamais mes 3 plus gros salaires.</span></span></label>
   <label class="ck"><input type="checkbox" id="prot"><span>Ne pas proposer de lâcher mes joueurs blessés (OUT)</span></label>
  </details>
-  <div class="bar">
+ <div class="bar">
   <input type="text" id="q" placeholder="Rechercher un joueur" aria-label="Rechercher un joueur">
   <label><input type="checkbox" id="rk"> Rookies</label>
   <label><input type="checkbox" id="hi"> Cacher les blessés (OUT)</label>
  </div>
  <div class="tw"><table id="t"></table></div>
- <p class="mut">Clique sur un en-tête de colonne pour trier (une deuxième fois pour inverser). Pr15 : rang sur 15 jours parmi les joueurs de ta ligue (1 = meilleur, estimé par le robot comme le Player Rater d'ESPN). Pour TO et Pr15, le premier clic place les moins de pertes de balle en premier. Les stats sont des moyennes par match sur 15 jours. Le score combine tes priorités par catégorie, les minutes, le calendrier, les blessures chez les coéquipiers et la tendance de détention.</p>
+ <p class="mut">Clique sur un en-tête de colonne pour trier (une deuxième fois pour inverser). Pr15 : rang sur 15 jours parmi les joueurs de ta ligue (1 = meilleur, estimé). Forme : valeur sur 15 jours moins valeur de saison. Pour TO et Pr15, le premier clic place les meilleurs en premier. Stats = moyennes par match sur 15 jours.</p>
+ </div>
+ <div class="pane" id="p-wadv" hidden>
+  <h2>Échanges conseillés</h2><div class="mut" style="margin-bottom:8px">Ajoute un joueur libre en lâchant l'un de tes joueurs les plus faibles. Tes meilleurs joueurs et tes plus gros salaires sont protégés.</div>
+  <div id="sug"></div>
+  <h2 style="margin-top:20px">Opportunités : un titulaire est blessé</h2><div class="mut" style="margin-bottom:8px">Les remplaçants vont gagner des minutes. Ce sont les ajouts à saisir avant les autres managers.</div>
+  <div id="opp"></div>
+ </div>
 </section>
 <section id="tab-trades" hidden>
- <h2>Propositions de trades</h2>
- <div class="mut" style="margin-bottom:8px">Échanges 1 contre 1 réalistes : les deux joueurs ont une valeur de stats proche (moyennes des 15 derniers jours) et un salaire proche, et l'échange comble mes catégories faibles. Ce sont des idées de départ : l'autre manager reste libre de refuser.</div>
- <div class="bar"><label>Écart de salaire maximum entre les deux joueurs <input type="text" id="sal" size="4" inputmode="numeric"></label><span class="mut">0 = ne pas filtrer. Utilise la règle de ton cap.</span></div>
- <div id="form"></div>
- <h2 style="margin-top:16px">Échanges équilibrés</h2>
- <div id="trd"></div>
+ <div class="subnav"><button class="on" data-pane="p-trd">Échanges équilibrés</button><button data-pane="p-form">Vendre · acheter</button></div>
+ <div class="pane" id="p-trd">
+  <div class="mut" style="margin-bottom:8px">Échanges 1 contre 1 réalistes : valeur de stats proche (moyennes sur 15 jours), salaire proche, et l'échange comble mes catégories faibles. L'autre manager reste libre de refuser.</div>
+  <div class="bar"><label>Écart de salaire maximum <input type="text" id="sal" size="4" inputmode="numeric"></label><span class="mut">0 = ne pas filtrer. Utilise la règle de ton cap.</span></div>
+  <div id="trd"></div>
+ </div>
+ <div class="pane" id="p-form" hidden><div id="form"></div></div>
 </section>
 <section id="tab-ligue" hidden>
- <div id="lg"></div>
- <div class="card"><h2>Masse salariale</h2><div id="payroll" class="mut"></div></div>
- <div id="nosal"></div>
- <div class="tw"><table id="salt"></table></div>
- <p class="mut">Compare ces chiffres avec ESPN. Si « Salaire retenu » est faux, une autre colonne est peut-être la bonne : dis-le moi.</p>
+ <div class="subnav"><button class="on" data-pane="p-lg">Classement</button><button data-pane="p-sal">Salaires</button></div>
+ <div class="pane" id="p-lg"><div id="lg"></div></div>
+ <div class="pane" id="p-sal" hidden>
+  <div class="card"><h2>Masse salariale</h2><div id="payroll" class="mut"></div></div>
+  <div id="nosal"></div>
+  <div class="tw"><table id="salt"></table></div>
+  <p class="mut">Compare ces chiffres avec ESPN. Si « Salaire retenu » est faux, une autre colonne est peut-être la bonne.</p>
+ </div>
 </section>
-
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const cats=["FG%","FT%","3PM","REB","AST","STL","BLK","TO","PTS"];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const TABS=[["matchup","Mon matchup"],["afaire","À faire"],["waivers","Waivers"],["trades","Trades"],["ligue","Ligue"]];
+const TABS=[["matchup","Mon matchup"],["waivers","Waivers"],["trades","Trades"],["ligue","Ligue"]];
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
 let D=null,S={per:"both",salTol:0,prw:1,auto:true,prot:true,core:true,rk:false,hi:true,W:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem("fantasy_s2"))||{})}catch(e){}
@@ -125,9 +150,14 @@ cats.forEach(c=>{const r=el("div",undefined,"sl");r.append(el("span",c));
  i.oninput=()=>{S.W[c]=+i.value;v.textContent=i.value;save();draw()};
  r.append(i,v);$("sliders").append(r)});
 
+document.querySelectorAll(".subnav").forEach(nv=>{const sec=nv.parentElement;
+ nv.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  nv.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+  Array.from(sec.children).filter(c=>c.classList.contains("pane")).forEach(p=>p.hidden=p.id!==b.dataset.pane)})});
 fetch("data.json?"+Date.now()).then(r=>r.json()).then(j=>{D=j;
- $("upd").textContent="Mis à jour le "+j.updated+" · la semaine fantasy se termine le "+j.weekEnd;
- const h=location.hash.slice(1);show(TABS.some(t=>t[0]===h)?h:(j.matchup?"matchup":"afaire"));draw()})
+ const age=(Date.now()-Date.parse(j.updated.replace(" UTC","Z").replace(" ","T")))/6e4,mins=Math.round(age);$("dot").className="dot "+(age>120?"ko":"ok");
+ $("upd").textContent="Mis à jour il y a "+(mins>=120?Math.round(mins/60)+" h":mins+" min")+" · semaine fantasy jusqu'au "+j.weekEnd;
+ const h=location.hash.slice(1);show(TABS.some(t=>t[0]===h)?h:(j.matchup?"matchup":"waivers"));draw()})
  .catch(()=>{$("upd").textContent="Pas encore de données : lance le robot depuis l'onglet Actions de GitHub.";show("matchup")});
 
 function wt(c){return(S.auto&&D&&D.matchup)?D.matchup.auto[c]:S.W[c]}
