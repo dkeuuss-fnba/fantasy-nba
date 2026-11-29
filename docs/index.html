@@ -37,6 +37,9 @@ td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:
 .sc{font-weight:700;color:var(--ac)}
 .sl{display:grid;grid-template-columns:70px 1fr 30px;gap:8px;align-items:center;margin:6px 0}
 .sl input{width:100%}
+summary{cursor:pointer;padding:2px 0}details[open] summary{margin-bottom:8px}
+#sliders{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 18px}
+th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--ink)}th.on{color:var(--ac)}
 label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 .empty{padding:18px;text-align:center;color:var(--mut)}
 </style></head><body>
@@ -53,39 +56,39 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
  <div id="opp"></div>
 </section>
 <section id="tab-waivers" hidden>
- <div class="bar">
+ <details class="card" id="set" open>
+  <summary><b>Ajuster ma recherche</b> <span class="mut">(priorités, calendrier, protections)</span></summary>
+  <label class="ck"><input type="checkbox" id="auto"><span>Priorités automatiques selon mon matchup<br><span class="mut">Désactivé, tu règles les curseurs toi-même (0 = on s'en fiche, 3 = priorité).</span></span></label>
+  <div id="sliders"></div>
+  <div class="bar" style="margin-top:10px">
+   <select id="per" aria-label="Période prise en compte">
+    <option value="both">Reste de la semaine + semaine prochaine</option>
+    <option value="now">Reste de la semaine en cours</option>
+    <option value="next">Semaine prochaine seulement</option></select>
+   <span class="mut">Semaine fantasy : lundi à dimanche (heure de la côte Est).</span></div>
+  <label class="ck"><input type="checkbox" id="core"><span>Protéger mes meilleurs joueurs dans les échanges conseillés<br><span class="mut">Seuls mes 4 plus faibles peuvent être lâchés, jamais mes 3 plus gros salaires.</span></span></label>
+  <label class="ck"><input type="checkbox" id="prot"><span>Ne pas proposer de lâcher mes joueurs blessés (OUT)</span></label>
+ </details>
+  <div class="bar">
   <input type="text" id="q" placeholder="Rechercher un joueur" aria-label="Rechercher un joueur">
   <label><input type="checkbox" id="rk"> Rookies</label>
   <label><input type="checkbox" id="hi"> Cacher les blessés (OUT)</label>
  </div>
  <div class="tw"><table id="t"></table></div>
- <p class="mut">Les stats sont des moyennes par match sur 15 jours. Le score combine tes priorités par catégorie, les minutes, le calendrier, les blessures chez les coéquipiers et la tendance de détention.</p>
+ <p class="mut">Clique sur un en-tête de colonne pour trier (une deuxième fois pour inverser). Pour TO, le premier clic place les moins de pertes de balle en premier. Les stats sont des moyennes par match sur 15 jours. Le score combine tes priorités par catégorie, les minutes, le calendrier, les blessures chez les coéquipiers et la tendance de détention.</p>
 </section>
 <section id="tab-ligue" hidden>
  <div class="card"><h2>Masse salariale</h2><div id="payroll" class="mut"></div></div>
  <div class="tw"><table id="salt"></table></div>
  <p class="mut">Compare ces chiffres avec ESPN. Si « Salaire retenu » est faux, une autre colonne est peut-être la bonne : dis-le moi.</p>
 </section>
-<section id="tab-reglages" hidden>
- <div class="card"><h2>Mes priorités par catégorie</h2>
-  <label class="ck"><input type="checkbox" id="auto"><span>Régler les priorités automatiquement selon mon matchup<br><span class="mut">Désactivé, tu règles les curseurs toi-même (0 = on s'en fiche, 3 = priorité).</span></span></label>
-  <div id="sliders"></div></div>
- <div class="card"><h2>Calendrier</h2>
-  <select id="per" aria-label="Période prise en compte">
-   <option value="both">Reste de la semaine + semaine prochaine</option>
-   <option value="now">Reste de la semaine en cours</option>
-   <option value="next">Semaine prochaine seulement</option></select>
-  <div class="mut" style="margin-top:6px">La semaine fantasy va du lundi au dimanche (heure de la côte Est).</div></div>
- <div class="card"><h2>Protections</h2>
-  <label class="ck"><input type="checkbox" id="core"><span>Protéger mes meilleurs joueurs<br><span class="mut">Seuls mes 4 joueurs les plus faibles peuvent être lâchés, jamais mes 3 plus gros salaires.</span></span></label>
-  <label class="ck"><input type="checkbox" id="prot"><span>Ne pas proposer de lâcher mes joueurs blessés (OUT)</span></label></div>
-</section>
+
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const cats=["FG%","FT%","3PM","REB","AST","STL","BLK","TO","PTS"];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const TABS=[["matchup","Mon matchup"],["afaire","À faire"],["waivers","Waivers"],["ligue","Ligue"],["reglages","Réglages"]];
+const TABS=[["matchup","Mon matchup"],["afaire","À faire"],["waivers","Waivers"],["ligue","Ligue"]];
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
 let D=null,S={per:"both",auto:true,prot:true,core:true,rk:false,hi:true,W:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem("fantasy_s2"))||{})}catch(e){}
@@ -119,7 +122,7 @@ function fmt(c,v){if(v===null||v===undefined)return"–";return(c==="FG%"||c==="
 const L={win_big:"Gagné largement",win_close:"Gagné de peu",lose_close:"Perdu de peu",lose_big:"Perdu largement"};
 
 function drawMu(){const box=$("mu");box.textContent="";const m=D.matchup;
- if(!m){const c=el("div",undefined,"card empty");c.textContent="Ton matchup n'a pas pu être lu. Les conseils utilisent tes curseurs manuels (onglet Réglages).";box.append(c);return}
+ if(!m){const c=el("div",undefined,"card empty");c.textContent="Ton matchup n'a pas pu être lu. Les conseils utilisent tes curseurs manuels (onglet Waivers).";box.append(c);return}
  const w=cats.filter(c=>m.cats[c]&&m.cats[c].state.startsWith("win")).length;
  const head=el("div",undefined,"card");
  head.append(el("h2",m.myTeam+" vs "+m.opponent));
@@ -170,15 +173,29 @@ function drawOpp(){const box=$("opp");box.textContent="";
  A.forEach(p=>{const c=el("div",undefined,"card");
   c.append(el("h3",p.name+" ("+p.team+")"),el("div",p.min+" min par match. Profite de l'absence de "+p.oppo.join(", ")+".","mut"));box.append(c)})}
 
+let SORT={k:"score",dir:-1};
+const COLS=[["Joueur","name"],["Score","score"],["MIN","min"],["Δ MIN","minTrend"],["Reste","games"],["Proch.","gamesNext"],["Jours",null],["B2B","b2b"],["% own","owned"],["Δ own","change"],...cats.map(c=>[c,"cat:"+c])];
+function sv(p,s,k){if(k==="score")return s;if(k==="name")return p.name;if(k.startsWith("cat:"))return p.stats[k.slice(4)];const v=p[k];return v===null||v===undefined?-1:v}
+function sortBy(k){if(SORT.k===k)SORT.dir=-SORT.dir;else{SORT.k=k;SORT.dir=(k==="name"||k==="cat:TO")?1:-1}draw()}
 function drawTable(avg){const q=$("q").value.toLowerCase();
  const A=D.players.filter(p=>(!S.rk||p.rookie)&&(!S.hi||p.injury!=="OUT")&&p.name.toLowerCase().includes(q))
-  .map(p=>({p,s:scoreFA(p,avg)})).sort((a,b)=>b.s-a.s).slice(0,40);
+  .map(p=>({p,s:scoreFA(p,avg)}));
+ A.sort((x,y)=>{const a=sv(x.p,x.s,SORT.k),b=sv(y.p,y.s,SORT.k);
+  return(typeof a==="string"?a.localeCompare(b):a-b)*SORT.dir});
+ const L=A.slice(0,50);
  const t=$("t");t.textContent="";
- const h=t.insertRow();["Joueur","Score","MIN","Δ MIN","Reste","Proch.","Jours","B2B","% own","Δ own",...cats].forEach(x=>h.append(el("th",x)));
- if(!A.length){const r=t.insertRow(),c=r.insertCell();c.colSpan=20;c.className="empty";c.textContent="Aucun joueur ne correspond à ta recherche.";return}
- A.forEach(({p,s})=>{const r=t.insertRow();const n=r.insertCell();n.textContent=p.name+" ("+p.team+")";
-  [["rookie",p.rookie,"Rookie","chip"],["oppo",p.oppo&&p.oppo.length,"Opportunité","chip am"],["trend",p.change>=3,"Tendance","chip ok"],["inj",p.injury&&p.injury!=="ACTIVE",p.injury,"chip ko"]]
-   .forEach(([k,on,l,cl])=>{if(on){const e=el("span",l,cl);e.style.marginLeft="6px";n.append(e)}});
+ const h=t.insertRow();
+ COLS.forEach(([lab,k])=>{const th=el("th");
+  if(k){th.className="srt"+(SORT.k===k?" on":"");th.tabIndex=0;th.setAttribute("role","button");
+   th.setAttribute("aria-sort",SORT.k===k?(SORT.dir>0?"ascending":"descending"):"none");
+   th.textContent=lab+(SORT.k===k?(SORT.dir>0?" ▲":" ▼"):"");
+   th.onclick=()=>sortBy(k);th.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();sortBy(k)}}}
+  else th.textContent=lab;
+  h.append(th)});
+ if(!L.length){const r=t.insertRow(),c=r.insertCell();c.colSpan=20;c.className="empty";c.textContent="Aucun joueur ne correspond à ta recherche.";return}
+ L.forEach(({p,s})=>{const r=t.insertRow();const n=r.insertCell();n.textContent=p.name+" ("+p.team+")";
+  [[p.rookie,"Rookie","chip"],[p.oppo&&p.oppo.length,"Opportunité","chip am"],[p.change>=3,"Tendance","chip ok"],[p.injury&&p.injury!=="ACTIVE",p.injury,"chip ko"]]
+   .forEach(([on,l,cl])=>{if(on){const e=el("span",l,cl);e.style.marginLeft="6px";n.append(e)}});
   [s.toFixed(1),p.min,p.minTrend,p.games??"–",p.gamesNext??"–",(p.days||"–")+" | "+(p.daysNext||"–"),p.b2b,p.owned+"%",(p.change>0?"+":"")+p.change,...cats.map(c=>p.stats[c])]
    .forEach((v,i)=>{const c=r.insertCell();c.textContent=v;if(i===0)c.className="sc"})})}
 
