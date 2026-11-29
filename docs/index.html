@@ -50,6 +50,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 <main id="main">
 <section id="tab-matchup" hidden>
  <div id="mu"></div>
+ <div id="catch"></div>
 </section>
 <section id="tab-afaire" hidden>
  <h2>Échanges conseillés</h2><div class="mut" style="margin-bottom:8px">Ajoute un joueur libre en lâchant l'un de tes joueurs les plus faibles. Tes meilleurs joueurs et tes plus gros salaires sont protégés.</div>
@@ -85,6 +86,8 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
  <h2>Propositions de trades</h2>
  <div class="mut" style="margin-bottom:8px">Échanges 1 contre 1 réalistes : les deux joueurs ont une valeur de stats proche (moyennes des 15 derniers jours) et un salaire proche, et l'échange comble mes catégories faibles. Ce sont des idées de départ : l'autre manager reste libre de refuser.</div>
  <div class="bar"><label>Écart de salaire maximum entre les deux joueurs <input type="text" id="sal" size="4" inputmode="numeric"></label><span class="mut">0 = ne pas filtrer. Utilise la règle de ton cap.</span></div>
+ <div id="form"></div>
+ <h2 style="margin-top:16px">Échanges équilibrés</h2>
  <div id="trd"></div>
 </section>
 <section id="tab-ligue" hidden>
@@ -190,7 +193,7 @@ function drawOpp(){const box=$("opp");box.textContent="";
   c.append(el("h3",p.name+" ("+p.team+")"),el("div",p.min+" min par match. Profite de l'absence de "+p.oppo.join(", ")+".","mut"));box.append(c)})}
 
 let SORT={k:"score",dir:-1};
-const COLS=[["Joueur","name"],["Score","score"],["Pr15","pr15"],["MIN","min"],["Δ MIN","minTrend"],["Reste","games"],["Proch.","gamesNext"],["B2B","b2b"],["% own","owned"],["Δ own","change"],...cats.map(c=>[c,"cat:"+c])];
+const COLS=[["Joueur","name"],["Score","score"],["Pr15","pr15"],["Forme","form"],["MIN","min"],["Δ MIN","minTrend"],["Reste","games"],["Proch.","gamesNext"],["B2B","b2b"],["% own","owned"],["Δ own","change"],...cats.map(c=>[c,"cat:"+c])];
 function sv(p,s,k){if(k==="score")return s;if(k==="name")return p.name;if(k.startsWith("cat:"))return p.stats[k.slice(4)];const v=p[k];return v===null||v===undefined?-1:v}
 function sortBy(k){if(SORT.k===k)SORT.dir=-SORT.dir;else{SORT.k=k;SORT.dir=(k==="name"||k==="cat:TO"||k==="pr15")?1:-1}draw()}
 function drawTable(avg){const q=$("q").value.toLowerCase();
@@ -217,7 +220,7 @@ function drawTable(avg){const q=$("q").value.toLowerCase();
   const dd=[p.days?"Reste : "+p.days:"",p.daysNext?"Proch. : "+p.daysNext:""].filter(Boolean).join(" · ");
   if(dd){const d=el("span",dd,"mut");d.style.fontSize="11px";sub.append(d)}
   n.append(sub);
-  [s.toFixed(1),p.pr15??"–",p.min,p.minTrend,p.games??"–",p.gamesNext??"–",p.b2b,p.owned+"%",(p.change>0?"+":"")+p.change,...cats.map(c=>p.stats[c])]
+  [s.toFixed(1),p.pr15??"–",p.form===undefined?"–":(p.form>0?"+":"")+p.form,p.min,p.minTrend,p.games??"–",p.gamesNext??"–",p.b2b,p.owned+"%",(p.change>0?"+":"")+p.change,...cats.map(c=>p.stats[c])]
    .forEach((v,i)=>{const c=r.insertCell();c.textContent=v;if(i===0)c.className="sc"})})}
 
 function drawNoSal(){const box=$("nosal");box.textContent="";const N=D.noSalary||[];
@@ -300,11 +303,57 @@ function drawTrades(){const box=$("trd");box.textContent="";
   ch.append(el("span","Valeur stats : "+vA.toFixed(1)+" → "+vB.toFixed(1),"chip"));
   if(sd!==null)ch.append(el("span","Écart de salaire "+(sd>0?"+":"")+sd,"chip"));
   c.append(ch);box.append(c)})}
+function dropPool(avg){const val=p=>cats.reduce((a,c)=>a+(p.z[c]||0),0);
+ let pool=D.roster.filter(p=>p.slot!=="IR"&&!(S.prot&&p.injury==="OUT")&&!(D.untouchables||[]).includes(p.name));
+ if(S.core){const top=D.roster.filter(p=>p.salary).sort((a,b)=>b.salary-a.salary).slice(0,3).map(p=>p.name);
+  pool=pool.filter(p=>!top.includes(p.name)).sort((a,b)=>val(a)-val(b)).slice(0,4)}
+ return pool.map(p=>({p,s:base(p,avg)})).sort((a,b)=>a.s-b.s)}
+const contrib=(p,c)=>(p.stats[c]||0)*(p.games||0);
+function pctAfter(c,m,add,drop){const x=m.cats[c];if(!x||!x.meAtt)return null;
+ const mk=c==="FG%"?"FGM":"FTM",ak=c==="FG%"?"FGA":"FTA",n=add.games||0,nd=drop?(drop.games||0):0;
+ const made=x.meMade+n*add.vol[mk]-(drop?nd*drop.vol[mk]:0),att=x.meAtt+n*add.vol[ak]-(drop?nd*drop.vol[ak]:0);
+ return att>0?made/att:null}
+function drawCatch(avg){const box=$("catch");box.textContent="";const m=D.matchup;if(!m||!D.roster)return;
+ const dp=dropPool(avg),dr=dp.length?dp[0].p:null;
+ const fas=D.players.filter(p=>p.injury!=="OUT"&&(p.games||0)>0);
+ const card=el("div",undefined,"card");
+ card.append(el("h2","Rattraper mon matchup"),el("div","Pour chaque catégorie perdue en projection : le joueur libre qui comble le retard d'ici dimanche"+(dr?", en lâchant "+dr.name:"")+". Calcul = moyenne sur 15 jours × matchs restants. Pour FG% et FT%, le volume de tirs est pris en compte.","mut"));
+ let n=0;
+ cats.forEach(c=>{const x=m.cats[c];if(!x||!x.state.startsWith("lose"))return;n++;
+  const b=el("div");b.style.margin="14px 0 4px";
+  if(c==="TO"){b.append(el("h3","TO : "+Math.round(x.meP-x.oppP)+" pertes de balle de trop"),el("div","Un ajout ne réduit pas tes TO. Vise plutôt des joueurs à peu de pertes de balle (colonne TO), ou lâche ton joueur qui en perd le plus.","mut"));card.append(b);return}
+  if(c==="FG%"||c==="FT%"){
+   b.append(el("h3",c+" : "+(x.meP*100).toFixed(1)+"% projeté contre "+(x.oppP*100).toFixed(1)+"%"));card.append(b);
+   const cand=fas.map(p=>({p,v:pctAfter(c,m,p,dr)})).filter(o=>o.v!==null).sort((a,b)=>b.v-a.v).slice(0,3);
+   if(!cand.length)card.append(el("div","Volume de tirs indisponible pour cette catégorie.","mut"));
+   cand.forEach(o=>{const ok=o.v>x.oppP,r=el("div",undefined,"sug");
+    r.append(el("span","Ajoute "+o.p.name+" ("+o.p.team+") : "+(o.v*100).toFixed(1)+"%  ·  "+(o.p.vol[c==="FG%"?"FGA":"FTA"])+" tirs/match, "+o.p.games+" matchs ","add"),el("span",ok?"✓ bascule la catégorie":"ne suffit pas","chip "+(ok?"ok":"ko")));card.append(r)});
+   return}
+  const gap=x.oppP-x.meP;
+  b.append(el("h3",c+" : il te manque "+Math.round(gap)+" ("+Math.round(x.meP)+" projeté contre "+Math.round(x.oppP)+")"));card.append(b);
+  const cand=fas.map(p=>({p,v:contrib(p,c),net:contrib(p,c)-(dr?contrib(dr,c):0)})).sort((a,b)=>b.net-a.net).slice(0,3);
+  if(cand.length&&0.4*gap>cand[0].net)card.append(el("div","Probablement hors de portée avec les joueurs libres.","mut"));
+  cand.forEach(o=>{const ok=o.net>=gap,r=el("div",undefined,"sug");
+   r.append(el("span","Ajoute "+o.p.name+" ("+o.p.team+") : "+o.p.games+" matchs × "+o.p.stats[c]+" = +"+Math.round(o.v)+(dr?" (net +"+Math.round(o.net)+")":"")+" ","add"),
+    el("span",ok?"✓ bascule la catégorie":"comble "+Math.max(0,Math.round(100*o.net/gap))+"% du retard","chip "+(ok?"ok":"")));card.append(r)})});
+ if(!n)card.append(el("div","Tu ne perds aucune catégorie en projection : rien à rattraper.","mut"));
+ box.append(card)}
+function drawForm(){const box=$("form");box.textContent="";
+ const meId=D.leagueStats?D.leagueStats.me:null,all=[];(D.allRosters||[]).forEach(t=>t.players.forEach(p=>{if(p.sv!==undefined)all.push({p,t})}));
+ const sorted=all.map(o=>o.p.sv).sort((a,b)=>a-b),thr=sorted.length?sorted[Math.floor(sorted.length*0.6)]:0;
+ const sell=(D.roster||[]).filter(p=>p.form>=2&&p.slot!=="IR").sort((a,b)=>b.form-a.form).slice(0,5);
+ const buy=all.filter(o=>o.t.id!==meId&&o.p.form<=-2&&o.p.sv>=thr&&o.p.injury!=="OUT").sort((a,b)=>a.p.form-b.p.form).slice(0,5);
+ const mk=(title,sub,lines)=>{const c=el("div",undefined,"card");c.append(el("h2",title),el("div",sub,"mut"));
+  if(!lines.length)c.append(el("div","Aucun joueur concerné.","mut"));lines.forEach(l=>c.append(el("div",l,"sug")));box.append(c)};
+ mk("À vendre : en pleine série","Mes joueurs bien au-dessus de leur niveau de saison sur 15 jours. Leur valeur d'échange est au plus haut.",
+  sell.map(p=>p.name+" ("+p.team+") : forme +"+p.form+(p.salary?" · salaire "+p.salary:"")));
+ mk("À acheter : sous leur niveau","Bons joueurs de saison chez les autres équipes, en creux sur 15 jours. Leur manager les valorise peut-être moins.",
+  buy.map(o=>o.p.name+" ("+o.p.team+", "+o.t.name+") : forme "+o.p.form+" · niveau saison "+o.p.sv+(o.p.salary?" · salaire "+o.p.salary:"")));
+ box.append(el("div","Forme = valeur sur 15 jours moins valeur sur la saison (en écarts-types, 9 catégories, stats par match).","mut"))}
 function draw(){if(!D)return;
- drawTrades();
  drawLg();
  document.querySelectorAll("#sliders input").forEach(i=>i.disabled=!!(S.auto&&D.matchup));
  const vals=D.players.map(g).filter(v=>v!==null);
  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
- drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal()}
+ drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal();drawTrades();drawCatch(avg);drawForm()}
 </script></body></html>
