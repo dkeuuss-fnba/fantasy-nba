@@ -27,7 +27,7 @@ def get_avg(p, suffix):
 
 def clean(s):
     s = unicodedata.normalize("NFKD", s or "")
-    return "".join(c for c in s if not unicodedata.combining(c)).lower().strip()
+    return "".join(c for c in s if not unicodedata.combining(c)).lower().replace("’", "'").strip()
 
 ALIAS = {"GSW": "GS", "NYK": "NY", "SAS": "SA", "NOP": "NO", "UTA": "UTAH", "WAS": "WSH", "PHO": "PHX"}
 def norm(t):
@@ -112,7 +112,8 @@ except Exception as ex:
     print("Détention indisponible:", ex)
 
 # ---------- Salaires (tous les rosters de la ligue) ----------
-salary, all_sal, payroll = {}, [], {}
+salary, all_sal, payroll, no_sal = {}, [], {}, []
+OVR = {clean(k): v for k, v in (cfg.get("salary_overrides") or {}).items()}
 SRC = cfg.get("salary_source", "auto")   # auto | waiver | bid | keeper | future
 try:
     hdr2 = {}
@@ -121,7 +122,7 @@ try:
         hdr2["Cookie"] = f"espn_s2={s2}; SWID={sw}"
     data = http_json("https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/"
                      f"{Y}/segments/0/leagues/{cfg['league_id']}?view=mRoster&view=mDraftDetail&view=mSettings&view=mTeam", hdr2)
-    id2name, owner_of, vals = {}, {}, {}
+    id2name, owner_of, vals, raw_e = {}, {}, {}, {}
     shown = 0
     for t in data.get("teams", []):
         owner = t.get("name") or ((t.get("location") or "") + " " + (t.get("nickname") or "")).strip() or str(t.get("id"))
@@ -130,6 +131,7 @@ try:
             nm = clean((pe.get("player") or {}).get("fullName", ""))
             id2name[e.get("playerId")] = nm
             owner_of[nm] = owner
+            raw_e[nm] = e
             vals[nm] = {"keeper": pe.get("keeperValue"), "future": pe.get("keeperValueFuture"), "bid": None, "wbid": None,
                         "label": (pe.get("player") or {}).get("fullName", nm)}
             if shown == 0:
@@ -169,10 +171,16 @@ try:
             return None
         return v.get({"waiver": "wbid"}.get(SRC, SRC))
     for nm, v in vals.items():
-        chosen = pick_salary(v)
+        chosen = OVR.get(nm) or pick_salary(v)
         if chosen:
             salary[nm] = chosen
         payroll[owner_of.get(nm, "?")] = payroll.get(owner_of.get(nm, "?"), 0) + (chosen or 0)
+    for nm, v in OVR.items():
+        salary[nm] = v
+    no_sal = [{"player": vals[nm]["label"], "owner": owner_of.get(nm, "?")} for nm in vals if nm not in salary]
+    print("JOUEURS SANS SALAIRE:", len(no_sal), [x["player"] for x in no_sal][:15])
+    for x in no_sal[:2]:
+        print("ENTREE BRUTE SANS SALAIRE:", json.dumps(raw_e.get(clean(x["player"])))[:900])
     all_sal = sorted(({"player": v["label"], "owner": owner_of.get(nm, "?"), "salary": v.get(SRC),
                        "keeper": v["keeper"], "bid": v["bid"], "future": v["future"], "waiver": v["wbid"]}
                       for nm, v in vals.items()), key=lambda x: -(x["salary"] or 0))[:200]
@@ -500,6 +508,6 @@ for r in rows + roster_rows + [p for t in all_rosters for p in t["players"]]:
 now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 out = {"updated": now, "weekEnd": str(this_end), "cats": CATS, "matchup": matchup,
        "pr15Src": pr_src, "roster": roster_rows, "allRosters": all_rosters, "players": rows,
-       "leagueStats": league_stats, "upcoming": upcoming, "untouchables": cfg.get("untouchables", []), "salaries": all_sal, "payroll": payroll}
+       "noSalary": no_sal, "leagueStats": league_stats, "upcoming": upcoming, "untouchables": cfg.get("untouchables", []), "salaries": all_sal, "payroll": payroll}
 json.dump(out, open("docs/data.json", "w"), ensure_ascii=False)
 print(len(rows), "joueurs écrits |", len(roster_rows), "dans mon roster")
