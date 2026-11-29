@@ -267,6 +267,64 @@ if my_team_obj is not None:
             roster_rows.append(r)
 print("MON ROSTER lu:", len(roster_rows), "joueurs")
 
+# ---------- Rosters de toutes les équipes (pour les propositions de trades) ----------
+all_rosters = []
+for t in lg.teams:
+    plist = []
+    for pl in getattr(t, "roster", []):
+        r = make_row(pl)
+        if r is not None:
+            apply_z(r)
+            plist.append(r)
+    all_rosters.append({"id": getattr(t, "team_id", None), "name": getattr(t, "team_name", "?"), "players": plist})
+print("ROSTERS DE LA LIGUE:", len(all_rosters), "équipes,", sum(len(x["players"]) for x in all_rosters), "joueurs")
+
+# ---------- Pr15 : classement sur 15 jours (estimé, + lecture du vrai Pr15 ESPN si possible) ----------
+for grp in [rows] + [t["players"] for t in all_rosters]:
+    pass
+sumz = {}
+for r in rows:
+    sumz[r["name"]] = sum(r["z"].values())
+for t in all_rosters:
+    for r in t["players"]:
+        sumz[r["name"]] = sum(r["z"].values())
+order = sorted(sumz, key=lambda n: -sumz[n])
+pr15 = {n: i + 1 for i, n in enumerate(order)}
+pr_src = "estimé"
+PR_KEY = cfg.get("pr15_key")
+try:
+    filt = {"players": {"limit": 700, "sortPercOwned": {"sortPriority": 1, "sortAsc": False}}}
+    hdr3 = {"X-Fantasy-Filter": json.dumps(filt)}
+    s2, sw = os.environ.get("ESPN_S2"), os.environ.get("SWID")
+    if s2 and sw:
+        hdr3["Cookie"] = f"espn_s2={s2}; SWID={sw}"
+    data = http_json("https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/"
+                     f"{Y}/segments/0/leagues/{cfg['league_id']}?view=kona_player_info", hdr3)
+    off = {}
+    for e in data.get("players", []):
+        pl = e.get("player") or {}
+        rt = pl.get("ratings") or {}
+        if rt:
+            off[clean(pl.get("fullName", ""))] = {k: (v or {}).get("totalRanking") for k, v in rt.items()}
+    print("PR ESPN: ratings lus pour", len(off), "joueurs")
+    print("EXEMPLES RATINGS ESPN:", list(off.items())[:6])
+    if PR_KEY and off:
+        n_ok = 0
+        for n in list(pr15):
+            v = (off.get(clean(n)) or {}).get(str(PR_KEY))
+            if v:
+                pr15[n] = v
+                n_ok += 1
+        pr_src = "ESPN"
+        print("PR15 ESPN appliqué à", n_ok, "joueurs (clé", PR_KEY + ")")
+except Exception as exc:
+    print("Ratings ESPN indisponibles:", exc)
+for r in rows + roster_rows:
+    r["pr15"] = pr15.get(r["name"])
+for t in all_rosters:
+    for r in t["players"]:
+        r["pr15"] = pr15.get(r["name"])
+
 # ---------- Mon matchup : projection, matchs restants, priorités automatiques ----------
 ALT = {"3PM": ["3PM", "3PTM", "3PT"], "TO": ["TO", "TOV"]}
 def getc(stats, c):
@@ -408,12 +466,12 @@ try:
 except Exception as exc:
     print("Classement indisponible:", exc)
 
-for r in rows + roster_rows:
-    del r["_s"]
+for r in rows + roster_rows + [p for t in all_rosters for p in t["players"]]:
+    r.pop("_s", None)
 
 now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 out = {"updated": now, "weekEnd": str(this_end), "cats": CATS, "matchup": matchup,
-       "roster": roster_rows, "players": rows,
+       "pr15Src": pr_src, "roster": roster_rows, "allRosters": all_rosters, "players": rows,
        "leagueStats": league_stats, "upcoming": upcoming, "untouchables": cfg.get("untouchables", []), "salaries": all_sal, "payroll": payroll}
 json.dump(out, open("docs/data.json", "w"), ensure_ascii=False)
 print(len(rows), "joueurs écrits |", len(roster_rows), "dans mon roster")
