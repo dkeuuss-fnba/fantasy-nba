@@ -15,6 +15,7 @@ nav button{background:none;border:0;border-bottom:3px solid transparent;color:va
 nav button.on{color:var(--ink);border-color:var(--ac)}
 nav button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 main{max-width:1100px;margin:auto;padding:16px}
+main.wide{max-width:none;padding:12px 8px}
 section[hidden]{display:none}
 .card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:14px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
@@ -30,8 +31,8 @@ section[hidden]{display:none}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 input[type=text],select{background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:7px 10px;font:inherit}
 .tw{overflow:auto;border:1px solid var(--ln);border-radius:10px;background:var(--sf)}
-table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
-th,td{padding:7px 9px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 7px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
 th{position:sticky;top:0;background:var(--sf);color:var(--mut);font-weight:600}
 td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--sf)}
 .sc{font-weight:700;color:var(--ac)}
@@ -45,7 +46,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 </style></head><body>
 <header><h1>Waivers NBA · 9 catégories</h1><div class="mut" id="upd">Chargement des données…</div></header>
 <nav id="nav"></nav>
-<main>
+<main id="main">
 <section id="tab-matchup" hidden>
  <div id="mu"></div>
 </section>
@@ -96,7 +97,7 @@ cats.forEach(c=>{if(S.W[c]===undefined)S.W[c]=1});
 function save(){try{localStorage.setItem("fantasy_s2",JSON.stringify(S))}catch(e){}}
 
 TABS.forEach(([id,label])=>{const b=el("button",label);b.id="nav-"+id;b.onclick=()=>show(id);$("nav").append(b)});
-function show(id){TABS.forEach(([t])=>{$("tab-"+t).hidden=t!==id;$("nav-"+t).classList.toggle("on",t===id)});
+function show(id){$("main").classList.toggle("wide",id==="waivers"||id==="ligue");TABS.forEach(([t])=>{$("tab-"+t).hidden=t!==id;$("nav-"+t).classList.toggle("on",t===id)});
  try{history.replaceState(null,"","#"+id)}catch(e){}window.scrollTo(0,0)}
 
 ["per"].forEach(k=>{$(k).value=S[k];$(k).oninput=()=>{S[k]=$(k).value;save();draw()}});
@@ -174,7 +175,7 @@ function drawOpp(){const box=$("opp");box.textContent="";
   c.append(el("h3",p.name+" ("+p.team+")"),el("div",p.min+" min par match. Profite de l'absence de "+p.oppo.join(", ")+".","mut"));box.append(c)})}
 
 let SORT={k:"score",dir:-1};
-const COLS=[["Joueur","name"],["Score","score"],["MIN","min"],["Δ MIN","minTrend"],["Reste","games"],["Proch.","gamesNext"],["Jours",null],["B2B","b2b"],["% own","owned"],["Δ own","change"],...cats.map(c=>[c,"cat:"+c])];
+const COLS=[["Joueur","name"],["Score","score"],["MIN","min"],["Δ MIN","minTrend"],["Reste","games"],["Proch.","gamesNext"],["B2B","b2b"],["% own","owned"],["Δ own","change"],...cats.map(c=>[c,"cat:"+c])];
 function sv(p,s,k){if(k==="score")return s;if(k==="name")return p.name;if(k.startsWith("cat:"))return p.stats[k.slice(4)];const v=p[k];return v===null||v===undefined?-1:v}
 function sortBy(k){if(SORT.k===k)SORT.dir=-SORT.dir;else{SORT.k=k;SORT.dir=(k==="name"||k==="cat:TO")?1:-1}draw()}
 function drawTable(avg){const q=$("q").value.toLowerCase();
@@ -193,10 +194,15 @@ function drawTable(avg){const q=$("q").value.toLowerCase();
   else th.textContent=lab;
   h.append(th)});
  if(!L.length){const r=t.insertRow(),c=r.insertCell();c.colSpan=20;c.className="empty";c.textContent="Aucun joueur ne correspond à ta recherche.";return}
- L.forEach(({p,s})=>{const r=t.insertRow();const n=r.insertCell();n.textContent=p.name+" ("+p.team+")";
+ L.forEach(({p,s})=>{const r=t.insertRow();const n=r.insertCell();n.style.whiteSpace="normal";n.style.minWidth="150px";
+  const nm=el("div",p.name+" ("+p.team+")");nm.style.fontWeight="600";n.append(nm);
+  const sub=el("div");
   [[p.rookie,"Rookie","chip"],[p.oppo&&p.oppo.length,"Opportunité","chip am"],[p.change>=3,"Tendance","chip ok"],[p.injury&&p.injury!=="ACTIVE",p.injury,"chip ko"]]
-   .forEach(([on,l,cl])=>{if(on){const e=el("span",l,cl);e.style.marginLeft="6px";n.append(e)}});
-  [s.toFixed(1),p.min,p.minTrend,p.games??"–",p.gamesNext??"–",(p.days||"–")+" | "+(p.daysNext||"–"),p.b2b,p.owned+"%",(p.change>0?"+":"")+p.change,...cats.map(c=>p.stats[c])]
+   .forEach(([on,l,cl])=>{if(on)sub.append(el("span",l,cl))});
+  const dd=[p.days?"Reste : "+p.days:"",p.daysNext?"Proch. : "+p.daysNext:""].filter(Boolean).join(" · ");
+  if(dd){const d=el("span",dd,"mut");d.style.fontSize="11px";sub.append(d)}
+  n.append(sub);
+  [s.toFixed(1),p.min,p.minTrend,p.games??"–",p.gamesNext??"–",p.b2b,p.owned+"%",(p.change>0?"+":"")+p.change,...cats.map(c=>p.stats[c])]
    .forEach((v,i)=>{const c=r.insertCell();c.textContent=v;if(i===0)c.className="sc"})})}
 
 function drawSal(){const t=$("salt");t.textContent="";
