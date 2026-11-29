@@ -41,6 +41,7 @@ td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:
 summary{cursor:pointer;padding:2px 0}details[open] summary{margin-bottom:8px}
 #sliders{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 18px}
 th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--ink)}th.on{color:var(--ac)}
+.rkt td.top{background:var(--oks)}.rkt td.low{background:var(--kos)}.rkt tr.me td{font-weight:700}
 label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 .empty{padding:18px;text-align:center;color:var(--mut)}
 </style></head><body>
@@ -79,6 +80,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
  <p class="mut">Clique sur un en-tête de colonne pour trier (une deuxième fois pour inverser). Pour TO, le premier clic place les moins de pertes de balle en premier. Les stats sont des moyennes par match sur 15 jours. Le score combine tes priorités par catégorie, les minutes, le calendrier, les blessures chez les coéquipiers et la tendance de détention.</p>
 </section>
 <section id="tab-ligue" hidden>
+ <div id="lg"></div>
  <div class="card"><h2>Masse salariale</h2><div id="payroll" class="mut"></div></div>
  <div class="tw"><table id="salt"></table></div>
  <p class="mut">Compare ces chiffres avec ESPN. Si « Salaire retenu » est faux, une autre colonne est peut-être la bonne : dis-le moi.</p>
@@ -212,7 +214,31 @@ function drawSal(){const t=$("salt");t.textContent="";
  D.salaries.forEach(x=>{const r=t.insertRow();r.insertCell().textContent=x.player;r.insertCell().textContent=x.owner;
   [x.salary,x.keeper,x.bid,x.future].forEach(v=>r.insertCell().textContent=(v===null||v===undefined)?"–":v)})}
 
+function drawLg(){const box=$("lg");box.textContent="";const L=D.leagueStats;
+ if(!L){box.append(el("div","Classement par catégorie non disponible pour l'instant.","card empty"));return}
+ const n=L.n,card=el("div",undefined,"card");
+ card.append(el("h2","Classement par catégorie"),el("div","Moyenne par semaine de matchup sur "+L.weeks+" semaine(s) jouée(s). Rang 1 = meilleure équipe de la ligue. Case verte : tiers supérieur, rouge : tiers inférieur.","mut"));
+ const me=L.teams.find(t=>t.id===L.me);
+ if(me){const wk=cats.map(c=>[c,me.rank[c]]).sort((a,b)=>b[1]-a[1]);const w=el("div");w.style.margin="8px 0";
+  w.append(el("span","Mes points faibles : ","mut"));wk.slice(0,3).forEach(([c,r])=>w.append(el("span",c+" (rang "+r+"/"+n+")","chip ko")));
+  w.append(el("span"," Mes points forts : ","mut"));wk.slice(-3).reverse().forEach(([c,r])=>w.append(el("span",c+" (rang "+r+"/"+n+")","chip ok")));
+  card.append(w)}
+ const tw=el("div",undefined,"tw"),t=el("table");t.className="rkt";
+ const h=t.insertRow();["Équipe",...cats].forEach(x=>h.append(el("th",x)));
+ const sum=x=>cats.reduce((a,c)=>a+(x.rank[c]||n),0);
+ L.teams.slice().sort((a,b)=>sum(a)-sum(b)).forEach(x=>{const r=t.insertRow();if(x.id===L.me)r.className="me";r.insertCell().textContent=x.name;
+  cats.forEach(c=>{const td=r.insertCell(),k=x.rank[c];td.textContent=k+" · "+fmt(c,x.avg[c]);
+   if(n/3>=k)td.className="top";else if(k>2*n/3)td.className="low"})});
+ tw.append(t);card.append(tw);box.append(card);
+ const U=D.upcoming||[];
+ if(U.length){const c2=el("div",undefined,"card");c2.append(el("h2","Prochains matchups : où je risque de perdre"),
+  el("div","Comparaison de ta moyenne et de celle de l'adversaire. C'est une tendance, pas une prédiction.","mut"));
+  U.forEach(u=>{const d=el("div");d.style.margin="10px 0";
+   d.append(el("h3","Semaine "+u.period+" contre "+u.opponent+" : "+u.wins+" catégories sur 9 en ma faveur"));
+   const ch=el("div");cats.forEach(c=>{const x=u.cats[c];if(x)ch.append(el("span",c+(x.win?" ✓":" ✗"),"chip "+(x.win?"ok":"ko")))});
+   d.append(ch);c2.append(d)});box.append(c2)}}
 function draw(){if(!D)return;
+ drawLg();
  document.querySelectorAll("#sliders input").forEach(i=>i.disabled=!!(S.auto&&D.matchup));
  const vals=D.players.map(g).filter(v=>v!==null);
  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
