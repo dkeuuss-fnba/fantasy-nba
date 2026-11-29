@@ -210,7 +210,7 @@ for pl in fas:
     register_out(pl)
 print("EQUIPES AVEC TITULAIRE OUT:", len(out_by_team))
 
-def make_row(p):
+def make_row(p, with_dates=True):
     s15 = get_avg(p, "last_15") or get_avg(p, "last_30") or get_avg(p, "total")
     s7 = get_avg(p, "last_7")
     tot = get_avg(p, "total")
@@ -236,6 +236,7 @@ def make_row(p):
         "gamesNext": len(nxt_d) if have_cal else None,
         "days": " ".join(DAYS[d.weekday()] for d in now_d),
         "daysNext": " ".join(DAYS[d.weekday()] for d in nxt_d),
+        "dates": [d.isoformat() for d in sch] if with_dates else None,
         "b2b": sum(1 for a, b in zip(sch, sch[1:]) if (b - a).days == 1),
         "buzz": text.count(clean(p.name)),
         "rookie": clean(p.name) in rookie_names,
@@ -317,7 +318,7 @@ all_rosters = []
 for t in lg.teams:
     plist = []
     for pl in getattr(t, "roster", []):
-        r = make_row(pl)
+        r = make_row(pl, False)
         if r is not None:
             apply_z(r)
             plist.append(r)
@@ -535,7 +536,7 @@ if not hist or snap["t"] - hist[-1]["t"] > 3300:
 print("HISTORIQUE:", len(hist), "instantanés")
 
 now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-out = {"updated": now, "weekEnd": str(this_end), "cats": CATS, "matchup": matchup,
+out = {"updated": now, "weekEnd": str(this_end), "today": str(today), "nextEnd": str(next_end), "cats": CATS, "matchup": matchup,
        "pr15Src": pr_src, "roster": roster_rows, "allRosters": all_rosters, "players": rows,
        "hist": hist, "noSalary": no_sal, "leagueStats": league_stats, "upcoming": upcoming, "untouchables": cfg.get("untouchables", []), "salaries": all_sal, "payroll": payroll}
 json.dump(out, open("docs/data.json", "w"), ensure_ascii=False)
