@@ -1,155 +1,197 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Waivers Fantasy NBA</title>
+<title>Waivers NBA</title>
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--mut:#6b6b6b;--card:#f4f4f2;--acc:#d9480f;--bd:#ddd;--ok:#2b9348;--ko:#d00000}
-@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--mut:#9a9a9a;--card:#222;--bd:#383838;--ok:#5fd07f;--ko:#ff6b6b}}
-body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:16px;max-width:1250px;margin:auto}
-h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 6px}.mut{color:var(--mut);font-size:13px}
-.panel{background:var(--card);border-radius:10px;padding:12px;margin:12px 0}
-.sl{display:inline-block;width:110px;margin:4px 8px 4px 0;font-size:12px}
-.sl input{width:100%}
-select,input[type=text]{background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:3px 6px}
-.tablewrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left}
-.score{font-weight:700;color:var(--acc)}
-.win{color:var(--ok)}.lose{color:var(--ko)}.close{font-weight:700}
-.tag{font-size:11px;background:var(--acc);color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px}
-.tag.o{background:#1c7ed6}.tag.t{background:#7048e8}
-.sug{border-bottom:1px solid var(--bd);padding:6px 0;font-size:14px}.sug:last-child{border:0}
+:root{--bg:#f2f4f7;--sf:#fff;--ink:#14202b;--mut:#66727f;--ln:#dde2e8;--ac:#2f5bea;--acs:#e6ecff;--ok:#1f8a4c;--oks:#e3f5ea;--ko:#c92a2a;--kos:#fde8e8;--am:#b86e00;--ams:#fff1d6}
+@media(prefers-color-scheme:dark){:root{--bg:#0e141b;--sf:#17202a;--ink:#e8edf2;--mut:#8f9ca9;--ln:#2a3541;--ac:#7c9dff;--acs:#1f2b4d;--ok:#4cc77d;--oks:#173325;--ko:#ff7a7a;--kos:#3a1d1d;--am:#f2b04a;--ams:#3a2c10}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:14px 16px 0;max-width:1100px;margin:auto}
+h1{font-size:20px;margin:0}h2{font-size:17px;margin:0 0 4px}h3{font-size:15px;margin:0}
+.mut{color:var(--mut);font-size:13px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln);margin-top:10px;display:flex;gap:4px;overflow-x:auto;padding:0 12px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font:inherit;font-weight:600;padding:12px 14px;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--ink);border-color:var(--ac)}
+nav button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+main{max-width:1100px;margin:auto;padding:16px}
+section[hidden]{display:none}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.tile{background:var(--sf);border:1px solid var(--ln);border-left:5px solid var(--ln);border-radius:8px;padding:10px 12px}
+.tile.win_big,.tile.win_close{border-left-color:var(--ok)}.tile.lose_big,.tile.lose_close{border-left-color:var(--ko)}
+.tile b{font-size:17px}.tile .st{font-size:13px;font-weight:600}
+.win_big .st,.win_close .st{color:var(--ok)}.lose_big .st,.lose_close .st{color:var(--ko)}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;background:var(--acs);color:var(--ac);margin:0 4px 4px 0}
+.chip.ok{background:var(--oks);color:var(--ok)}.chip.ko{background:var(--kos);color:var(--ko)}.chip.am{background:var(--ams);color:var(--am)}
+.sw{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}
 .add{color:var(--ok);font-weight:700}.drop{color:var(--ko);font-weight:700}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+input[type=text],select{background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:7px 10px;font:inherit}
+.tw{overflow:auto;border:1px solid var(--ln);border-radius:10px;background:var(--sf)}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--sf);color:var(--mut);font-weight:600}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--sf)}
+.sc{font-weight:700;color:var(--ac)}
+.sl{display:grid;grid-template-columns:70px 1fr 30px;gap:8px;align-items:center;margin:6px 0}
+.sl input{width:100%}
+label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
+.empty{padding:18px;text-align:center;color:var(--mut)}
 </style></head><body>
-<h1>Waivers – 9 catégories</h1>
-<div class="mut" id="upd">Chargement…</div>
-
-<div class="panel" id="mu" style="display:none"><h2 id="mutitle"></h2><div class="tablewrap"><table id="mt"></table></div>
-<label style="display:block;margin-top:8px"><input type="checkbox" id="auto" checked> Priorités automatiques selon mon matchup, projection incluse (décoche pour régler les curseurs à la main)</label></div>
-
-<div class="panel"><h2>Suggestions d'ajout / drop</h2><div id="sug" class="mut">Chargement…</div>
-<label class="mut"><input type="checkbox" id="core" checked> Protéger mes meilleurs joueurs (ne proposer de lâcher que mes 4 plus faibles, jamais mes 3 plus gros salaires)</label><br><label class="mut"><input type="checkbox" id="prot" checked> Ne pas proposer de lâcher mes joueurs blessés (OUT)</label></div>
-<div class="panel" id="salp" style="display:none"><h2>Salaires de la ligue (compare avec ESPN : si « Salaire retenu » ne correspond pas, dis-moi quelle colonne est la bonne)</h2><div class="mut" id="payroll"></div><div class="tablewrap"><table id="salt"></table></div></div>
-
-<div class="panel"><h2>Opportunités : titulaires blessés, remplaçants à saisir</h2><div id="opp" class="mut"></div></div>
-
-<div class="panel"><b>Mes besoins (0 = on s'en fiche, 3 = priorité)</b><div id="sliders"></div>
-<div style="margin-top:8px">
-<label>Calendrier pris en compte :
-<select id="per">
-<option value="both">Reste de la semaine + semaine prochaine</option>
-<option value="now">Reste de la semaine en cours</option>
-<option value="next">Semaine prochaine seulement</option>
-</select></label>
-<label style="margin-left:12px"><input type="checkbox" id="rk"> Rookies seulement</label>
-<label style="margin-left:12px"><input type="checkbox" id="hi" checked> Cacher les blessés (OUT)</label>
-<label style="margin-left:12px">Recherche <input type="text" id="q" size="12"></label></div></div>
-<div class="tablewrap"><table id="t"></table></div>
-<p class="mut">Semaine fantasy = lundi à dimanche (heure de la côte Est). Score = écarts-types par catégorie × tes priorités + bonus (minutes en hausse, matchs vs moyenne, opportunité blessure, tendance de détention, actu). Suggestion = joueur libre bien classé comparé à ton joueur le moins utile pour ce matchup.</p>
+<header><h1>Waivers NBA · 9 catégories</h1><div class="mut" id="upd">Chargement des données…</div></header>
+<nav id="nav"></nav>
+<main>
+<section id="tab-matchup" hidden>
+ <div id="mu"></div>
+</section>
+<section id="tab-afaire" hidden>
+ <h2>Échanges conseillés</h2><div class="mut" style="margin-bottom:8px">Ajoute un joueur libre en lâchant l'un de tes joueurs les plus faibles. Tes meilleurs joueurs et tes plus gros salaires sont protégés.</div>
+ <div id="sug"></div>
+ <h2 style="margin-top:20px">Opportunités : un titulaire est blessé</h2><div class="mut" style="margin-bottom:8px">Les remplaçants vont gagner des minutes. Ce sont les ajouts à saisir avant les autres managers.</div>
+ <div id="opp"></div>
+</section>
+<section id="tab-waivers" hidden>
+ <div class="bar">
+  <input type="text" id="q" placeholder="Rechercher un joueur" aria-label="Rechercher un joueur">
+  <label><input type="checkbox" id="rk"> Rookies</label>
+  <label><input type="checkbox" id="hi"> Cacher les blessés (OUT)</label>
+ </div>
+ <div class="tw"><table id="t"></table></div>
+ <p class="mut">Les stats sont des moyennes par match sur 15 jours. Le score combine tes priorités par catégorie, les minutes, le calendrier, les blessures chez les coéquipiers et la tendance de détention.</p>
+</section>
+<section id="tab-ligue" hidden>
+ <div class="card"><h2>Masse salariale</h2><div id="payroll" class="mut"></div></div>
+ <div class="tw"><table id="salt"></table></div>
+ <p class="mut">Compare ces chiffres avec ESPN. Si « Salaire retenu » est faux, une autre colonne est peut-être la bonne : dis-le moi.</p>
+</section>
+<section id="tab-reglages" hidden>
+ <div class="card"><h2>Mes priorités par catégorie</h2>
+  <label class="ck"><input type="checkbox" id="auto"><span>Régler les priorités automatiquement selon mon matchup<br><span class="mut">Désactivé, tu règles les curseurs toi-même (0 = on s'en fiche, 3 = priorité).</span></span></label>
+  <div id="sliders"></div></div>
+ <div class="card"><h2>Calendrier</h2>
+  <select id="per" aria-label="Période prise en compte">
+   <option value="both">Reste de la semaine + semaine prochaine</option>
+   <option value="now">Reste de la semaine en cours</option>
+   <option value="next">Semaine prochaine seulement</option></select>
+  <div class="mut" style="margin-top:6px">La semaine fantasy va du lundi au dimanche (heure de la côte Est).</div></div>
+ <div class="card"><h2>Protections</h2>
+  <label class="ck"><input type="checkbox" id="core"><span>Protéger mes meilleurs joueurs<br><span class="mut">Seuls mes 4 joueurs les plus faibles peuvent être lâchés, jamais mes 3 plus gros salaires.</span></span></label>
+  <label class="ck"><input type="checkbox" id="prot"><span>Ne pas proposer de lâcher mes joueurs blessés (OUT)</span></label></div>
+</section>
+</main>
 <script>
-const KEY="fantasy_w";let D=null,W={};
+const $=id=>document.getElementById(id);
 const cats=["FG%","FT%","3PM","REB","AST","STL","BLK","TO","PTS"];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-try{W=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-cats.forEach(c=>{if(W[c]===undefined)W[c]=1});
-const $=id=>document.getElementById(id);
-const sl=$("sliders");
-cats.forEach(c=>{const d=document.createElement("div");d.className="sl";
- const l=document.createElement("label");l.textContent=c;
- const i=document.createElement("input");i.type="range";i.min=0;i.max=3;i.step=0.5;i.value=W[c];
- i.oninput=()=>{W[c]=+i.value;try{localStorage.setItem(KEY,JSON.stringify(W))}catch(e){};draw()};
- d.append(l,i);sl.append(d)});
-["rk","hi","q","per","auto","prot","core"].forEach(id=>$(id).oninput=draw);
-fetch("data.json?"+Date.now()).then(r=>r.json()).then(j=>{D=j;
- $("upd").textContent="Dernière mise à jour : "+j.updated+" — la semaine fantasy en cours se termine le "+j.weekEnd;draw()})
- .catch(()=>$("upd").textContent="Pas encore de données : lance le robot (voir le guide).");
+const TABS=[["matchup","Mon matchup"],["afaire","À faire"],["waivers","Waivers"],["ligue","Ligue"],["reglages","Réglages"]];
+function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
+let D=null,S={per:"both",auto:true,prot:true,core:true,rk:false,hi:true,W:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem("fantasy_s2"))||{})}catch(e){}
+cats.forEach(c=>{if(S.W[c]===undefined)S.W[c]=1});
+function save(){try{localStorage.setItem("fantasy_s2",JSON.stringify(S))}catch(e){}}
 
-function wt(c){return($("auto").checked&&D&&D.matchup)?D.matchup.auto[c]:W[c]}
-function g(p){const m=$("per").value;const a=p.games,b=p.gamesNext;
- if(a===null||a===undefined)return null;
- return m==="now"?a:m==="next"?b:a+b}
-function base(p,avg){let s=0;cats.forEach(c=>s+=wt(c)*(p.z[c]||0));
- const x=g(p);
+TABS.forEach(([id,label])=>{const b=el("button",label);b.id="nav-"+id;b.onclick=()=>show(id);$("nav").append(b)});
+function show(id){TABS.forEach(([t])=>{$("tab-"+t).hidden=t!==id;$("nav-"+t).classList.toggle("on",t===id)});
+ try{history.replaceState(null,"","#"+id)}catch(e){}window.scrollTo(0,0)}
+
+["per"].forEach(k=>{$(k).value=S[k];$(k).oninput=()=>{S[k]=$(k).value;save();draw()}});
+["auto","prot","core","rk","hi"].forEach(k=>{$(k).checked=!!S[k];$(k).oninput=()=>{S[k]=$(k).checked;save();draw()}});
+$("q").oninput=draw;
+cats.forEach(c=>{const r=el("div",undefined,"sl");r.append(el("span",c));
+ const i=el("input");i.type="range";i.min=0;i.max=3;i.step=0.5;i.value=S.W[c];i.setAttribute("aria-label","Priorité "+c);
+ const v=el("span",String(S.W[c]));
+ i.oninput=()=>{S.W[c]=+i.value;v.textContent=i.value;save();draw()};
+ r.append(i,v);$("sliders").append(r)});
+
+fetch("data.json?"+Date.now()).then(r=>r.json()).then(j=>{D=j;
+ $("upd").textContent="Mis à jour le "+j.updated+" · la semaine fantasy se termine le "+j.weekEnd;
+ const h=location.hash.slice(1);show(TABS.some(t=>t[0]===h)?h:(j.matchup?"matchup":"afaire"));draw()})
+ .catch(()=>{$("upd").textContent="Pas encore de données : lance le robot depuis l'onglet Actions de GitHub.";show("matchup")});
+
+function wt(c){return(S.auto&&D&&D.matchup)?D.matchup.auto[c]:S.W[c]}
+function g(p){const a=p.games,b=p.gamesNext;if(a===null||a===undefined)return null;return S.per==="now"?a:S.per==="next"?b:a+b}
+function base(p,avg){let s=0;cats.forEach(c=>s+=wt(c)*(p.z[c]||0));const x=g(p);
  return s+0.25*clamp(p.minTrend,-4,6)+(x===null?0:0.4*(x-avg))}
 function scoreFA(p,avg){return base(p,avg)+0.4*Math.min(p.buzz,5)+Math.min(2,0.05*(p.oppoMin||0))+0.15*clamp(p.change||0,-2,8)}
-function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
+function fmt(c,v){if(v===null||v===undefined)return"–";return(c==="FG%"||c==="FT%")?(v*100).toFixed(1)+"%":(Math.abs(v)>=100?Math.round(v):v)}
+const L={win_big:"Gagné largement",win_close:"Gagné de peu",lose_close:"Perdu de peu",lose_big:"Perdu largement"};
 
-function drawMu(){const m=D.matchup,box=$("mu");
- if(!m){box.style.display="none";return}
- box.style.display="block";
- $("mutitle").textContent="Mon matchup (période "+m.period+") : "+m.myTeam+" vs "+m.opponent+" | matchs restants des joueurs actifs : moi "+m.myGames+", adversaire "+m.oppGames;
- const t=$("mt");t.textContent="";
- const h=t.insertRow();["",...cats].forEach(x=>h.append(el("th",x)));
- const L={win_big:"gagné large",win_close:"gagné serré",lose_close:"perdu serré",lose_big:"perdu large"};
- [["Moi (actuel)","me"],["Adversaire (actuel)","opp"],["Moi (projeté)","meP"],["Adv. (projeté)","oppP"],["État (projeté)","S"],["Priorité auto","A"]].forEach(([lab,k])=>{
-  const r=t.insertRow();r.insertCell().textContent=lab;
-  cats.forEach(c=>{const x=m.cats[c],td=r.insertCell();if(!x){td.textContent="–";return}
-   if(k==="S"){td.textContent=L[x.state];td.className=x.state.startsWith("win")?"win":"lose";if(x.state.endsWith("close"))td.classList.add("close")}
-   else if(k==="A")td.textContent=m.auto[c];
-   else td.textContent=(x[k]===null||x[k]===undefined)?"–":x[k]})})}
+function drawMu(){const box=$("mu");box.textContent="";const m=D.matchup;
+ if(!m){const c=el("div",undefined,"card empty");c.textContent="Ton matchup n'a pas pu être lu. Les conseils utilisent tes curseurs manuels (onglet Réglages).";box.append(c);return}
+ const w=cats.filter(c=>m.cats[c]&&m.cats[c].state.startsWith("win")).length;
+ const head=el("div",undefined,"card");
+ head.append(el("h2",m.myTeam+" vs "+m.opponent));
+ const chips=el("div");
+ chips.append(el("span","Projection : "+w+" catégories gagnées, "+(cats.length-w)+" perdues","chip "+(w>=5?"ok":"ko")),
+  el("span","Matchs restants : toi "+m.myGames+", lui "+m.oppGames,"chip"),
+  el("span",S.auto?"Priorités automatiques actives":"Priorités manuelles","chip am"));
+ head.append(chips,el("div","Période "+m.period+". La projection ajoute aux totaux actuels la moyenne par match de tes joueurs actifs × leurs matchs restants.","mut"));
+ box.append(head);
+ const gr=el("div",undefined,"grid");
+ cats.forEach(c=>{const x=m.cats[c];if(!x)return;
+  const t=el("div",undefined,"tile "+x.state);
+  const top=el("div",undefined,"row");top.append(el("b",c),el("span","priorité "+m.auto[c],"mut"));
+  const a=el("div",undefined,"row");a.append(el("span","Actuel","mut"),el("span",fmt(c,x.me)+" – "+fmt(c,x.opp)));
+  const b=el("div",undefined,"row");b.append(el("span","Projeté","mut"),el("span",fmt(c,x.meP)+" – "+fmt(c,x.oppP)));
+  t.append(top,a,b,el("div",L[x.state],"st"));gr.append(t)});
+ box.append(gr)}
 
-function drawSug(avg){const box=$("sug");box.textContent="";box.className="";
- if(!D.roster||!D.roster.length){box.className="mut";box.textContent="Ton roster n'a pas pu être lu : pas de suggestion.";return}
- const prot=$("prot").checked;
+function drawSug(avg){const box=$("sug");box.textContent="";
+ const empty=msg=>{const e=el("div",msg,"card empty");box.append(e)};
+ if(!D.roster||!D.roster.length)return empty("Ton roster n'a pas pu être lu : pas de suggestion.");
  const val=p=>cats.reduce((a,c)=>a+(p.z[c]||0),0);
- let pool=D.roster.filter(p=>p.slot!=="IR"&&!(prot&&p.injury==="OUT")&&!(D.untouchables||[]).includes(p.name));
- if($("core").checked){
-  const top=D.roster.filter(p=>p.salary).sort((a,b)=>b.salary-a.salary).slice(0,3).map(p=>p.name);
+ let pool=D.roster.filter(p=>p.slot!=="IR"&&!(S.prot&&p.injury==="OUT")&&!(D.untouchables||[]).includes(p.name));
+ if(S.core){const top=D.roster.filter(p=>p.salary).sort((a,b)=>b.salary-a.salary).slice(0,3).map(p=>p.name);
   pool=pool.filter(p=>!top.includes(p.name)).sort((a,b)=>val(a)-val(b)).slice(0,4)}
  const drops=pool.map(p=>({p,s:base(p,avg)})).sort((a,b)=>a.s-b.s);
  const fas=D.players.filter(p=>p.injury!=="OUT").map(p=>({p,s:scoreFA(p,avg)})).sort((a,b)=>b.s-a.s).slice(0,25);
  const out=[];
- for(const f of fas){if(!drops.length||out.length>=5)break;
-  const d=drops[0],gain=f.s-d.s;
-  if(gain>1){out.push({f,d,gain});drops.shift()}}
- if(!out.length){box.className="mut";box.textContent="Aucun échange clairement favorable pour l'instant : ton roster est solide pour ce matchup.";return}
- out.forEach(({f,d,gain})=>{
-  const row=el("div",undefined,"sug");
-  row.append(el("span","Ajoute "+f.p.name+" ("+f.p.team+")","add"),el("span"," – lâche "),el("span",d.p.name+" ("+d.p.team+")"+(d.p.salary?" – salaire "+d.p.salary:""),"drop"),
-   el("span","  gain "+gain.toFixed(1)));
-  const dl=cats.map(c=>[c,wt(c)*((f.p.z[c]||0)-(d.p.z[c]||0))]).sort((a,b)=>b[1]-a[1]);
-  const up=dl.filter(x=>x[1]>0.3).slice(0,3).map(x=>"+ "+x[0]);
-  const dn=dl.filter(x=>-0.5>x[1]).slice(-2).map(x=>"− "+x[0]);
-  const why=[...up,...dn].join(", ");
-  const extra=[];if(f.p.salary)extra.push("salaire "+f.p.salary);if(f.p.oppo&&f.p.oppo.length)extra.push("opportunité : "+f.p.oppo[0]);
-  if(f.p.rookie)extra.push("rookie");
-  row.append(el("div",why+(extra.length?" | "+extra.join(" | "):""),"mut"));
-  box.append(row)})}
+ for(const f of fas){if(!drops.length||out.length>=5)break;const d=drops[0],gain=f.s-d.s;if(gain>1){out.push({f,d,gain});drops.shift()}}
+ if(!out.length)return empty("Aucun échange clairement favorable : ton roster est solide pour ce matchup.");
+ out.forEach(({f,d,gain})=>{const c=el("div",undefined,"card");
+  const r=el("div",undefined,"sw");
+  r.append(el("span","Ajoute "+f.p.name+" ("+f.p.team+")","add"),el("span","Lâche "+d.p.name+" ("+d.p.team+")"+(d.p.salary?" · salaire "+d.p.salary:""),"drop"));
+  c.append(r);
+  const dl=cats.map(k=>[k,wt(k)*((f.p.z[k]||0)-(d.p.z[k]||0))]).sort((a,b)=>b[1]-a[1]);
+  const chips=el("div");chips.style.marginTop="6px";
+  dl.filter(x=>x[1]>0.3).slice(0,3).forEach(x=>chips.append(el("span","+ "+x[0],"chip ok")));
+  dl.filter(x=>-0.5>x[1]).slice(-2).forEach(x=>chips.append(el("span","− "+x[0],"chip ko")));
+  if(f.p.oppo&&f.p.oppo.length)chips.append(el("span","Opportunité : "+f.p.oppo[0],"chip am"));
+  if(f.p.rookie)chips.append(el("span","Rookie","chip"));
+  if(f.p.salary)chips.append(el("span","Salaire "+f.p.salary,"chip"));
+  chips.append(el("span","Gain de score "+gain.toFixed(1),"chip"));
+  c.append(chips);box.append(c)})}
 
 function drawOpp(){const box=$("opp");box.textContent="";
- const L=D.players.filter(p=>p.oppo&&p.oppo.length).sort((a,b)=>b.oppoMin-a.oppoMin).slice(0,8);
- if(!L.length){box.textContent="Aucun titulaire blessé repéré parmi les équipes des joueurs libres.";return}
- L.forEach(p=>{const row=el("div",undefined,"sug");
-  row.append(el("b",p.name+" ("+p.team+")"),el("span"," : "+p.min+" min/match, profite de l'absence de "+p.oppo.join(", ")));
-  box.append(row)})}
+ const A=D.players.filter(p=>p.oppo&&p.oppo.length).sort((a,b)=>b.oppoMin-a.oppoMin).slice(0,8);
+ if(!A.length){box.append(el("div","Aucun titulaire blessé repéré chez les équipes des joueurs libres.","card empty"));return}
+ A.forEach(p=>{const c=el("div",undefined,"card");
+  c.append(el("h3",p.name+" ("+p.team+")"),el("div",p.min+" min par match. Profite de l'absence de "+p.oppo.join(", ")+".","mut"));box.append(c)})}
 
-function drawSal(){const box=$("salp");
- if(!D.salaries||!D.salaries.length){box.style.display="none";return}
- box.style.display="block";
- $("payroll").textContent="Masse salariale par équipe : "+Object.entries(D.payroll||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" "+v).join(" | ");
- const t=$("salt");t.textContent="";
- const h=t.insertRow();["Joueur","Équipe fantasy","Salaire retenu","Valeur keeper","Prix draft","Valeur future"].forEach(x=>h.append(el("th",x)));
- D.salaries.forEach(x=>{const r=t.insertRow();r.insertCell().textContent=x.player;r.insertCell().textContent=x.owner;[x.salary,x.keeper,x.bid,x.future].forEach(v=>r.insertCell().textContent=(v===null||v===undefined)?"–":v)})}
-function draw(){if(!D)return;
- drawSal();
- drawMu();
- const on=$("auto").checked&&D.matchup;
- document.querySelectorAll("#sliders input").forEach(i=>i.disabled=!!on);
- const q=$("q").value.toLowerCase();
- const vals=D.players.map(g).filter(v=>v!==null);
- const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
- drawSug(avg);drawOpp();
- const L=D.players.filter(p=>(!$("rk").checked||p.rookie)&&(!$("hi").checked||p.injury!=="OUT")&&p.name.toLowerCase().includes(q))
+function drawTable(avg){const q=$("q").value.toLowerCase();
+ const A=D.players.filter(p=>(!S.rk||p.rookie)&&(!S.hi||p.injury!=="OUT")&&p.name.toLowerCase().includes(q))
   .map(p=>({p,s:scoreFA(p,avg)})).sort((a,b)=>b.s-a.s).slice(0,40);
  const t=$("t");t.textContent="";
- const h=t.insertRow();["Joueur","Score","MIN","Δ MIN 7j","Reste sem.","Sem. proch.","Jours (reste | proch.)","B2B","% own","Δ own","Buzz",...cats].forEach(x=>h.append(el("th",x)));
- L.forEach(({p,s})=>{const r=t.insertRow();
-  const n=r.insertCell();n.textContent=p.name+" ("+p.team+")";
-  if(p.rookie)n.append(el("span","ROOKIE","tag"));
-  if(p.oppo&&p.oppo.length)n.append(el("span","OPPO","tag o"));
-  if(p.change>=3)n.append(el("span","TENDANCE","tag t"));
-  if(p.injury&&p.injury!=="ACTIVE")n.append(el("span",p.injury,"tag"));
-  [s.toFixed(1),p.min,p.minTrend,p.games??"–",p.gamesNext??"–",(p.days||"–")+" | "+(p.daysNext||"–"),p.b2b,p.owned+"%",(p.change>0?"+":"")+p.change,p.buzz,...cats.map(c=>p.stats[c])].forEach((v,i)=>{
-   const c=r.insertCell();c.textContent=v;if(i===0)c.className="score"})})}
+ const h=t.insertRow();["Joueur","Score","MIN","Δ MIN","Reste","Proch.","Jours","B2B","% own","Δ own",...cats].forEach(x=>h.append(el("th",x)));
+ if(!A.length){const r=t.insertRow(),c=r.insertCell();c.colSpan=20;c.className="empty";c.textContent="Aucun joueur ne correspond à ta recherche.";return}
+ A.forEach(({p,s})=>{const r=t.insertRow();const n=r.insertCell();n.textContent=p.name+" ("+p.team+")";
+  [["rookie",p.rookie,"Rookie","chip"],["oppo",p.oppo&&p.oppo.length,"Opportunité","chip am"],["trend",p.change>=3,"Tendance","chip ok"],["inj",p.injury&&p.injury!=="ACTIVE",p.injury,"chip ko"]]
+   .forEach(([k,on,l,cl])=>{if(on){const e=el("span",l,cl);e.style.marginLeft="6px";n.append(e)}});
+  [s.toFixed(1),p.min,p.minTrend,p.games??"–",p.gamesNext??"–",(p.days||"–")+" | "+(p.daysNext||"–"),p.b2b,p.owned+"%",(p.change>0?"+":"")+p.change,...cats.map(c=>p.stats[c])]
+   .forEach((v,i)=>{const c=r.insertCell();c.textContent=v;if(i===0)c.className="sc"})})}
+
+function drawSal(){const t=$("salt");t.textContent="";
+ if(!D.salaries||!D.salaries.length){$("payroll").textContent="Salaires non disponibles pour cette ligue.";return}
+ $("payroll").textContent=Object.entries(D.payroll||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" : "+v).join(" · ");
+ const h=t.insertRow();["Joueur","Équipe fantasy","Salaire retenu","Valeur keeper","Prix draft","Valeur future"].forEach(x=>h.append(el("th",x)));
+ D.salaries.forEach(x=>{const r=t.insertRow();r.insertCell().textContent=x.player;r.insertCell().textContent=x.owner;
+  [x.salary,x.keeper,x.bid,x.future].forEach(v=>r.insertCell().textContent=(v===null||v===undefined)?"–":v)})}
+
+function draw(){if(!D)return;
+ document.querySelectorAll("#sliders input").forEach(i=>i.disabled=!!(S.auto&&D.matchup));
+ const vals=D.players.map(g).filter(v=>v!==null);
+ const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
+ drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal()}
 </script></body></html>
