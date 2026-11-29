@@ -222,9 +222,9 @@ function drawTable(avg){const q=$("q").value.toLowerCase();
 function drawSal(){const t=$("salt");t.textContent="";
  if(!D.salaries||!D.salaries.length){$("payroll").textContent="Salaires non disponibles pour cette ligue.";return}
  $("payroll").textContent=Object.entries(D.payroll||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" : "+v).join(" · ");
- const h=t.insertRow();["Joueur","Équipe fantasy","Salaire retenu","Valeur keeper","Prix draft","Valeur future"].forEach(x=>h.append(el("th",x)));
+ const h=t.insertRow();["Joueur","Équipe fantasy","Salaire retenu","Valeur keeper","Prix draft","Enchère waiver","Valeur future"].forEach(x=>h.append(el("th",x)));
  D.salaries.forEach(x=>{const r=t.insertRow();r.insertCell().textContent=x.player;r.insertCell().textContent=x.owner;
-  [x.salary,x.keeper,x.bid,x.future].forEach(v=>r.insertCell().textContent=(v===null||v===undefined)?"–":v)})}
+  [x.salary,x.keeper,x.bid,x.waiver,x.future].forEach(v=>r.insertCell().textContent=(v===null||v===undefined)?"–":v)})}
 
 function drawLg(){const box=$("lg");box.textContent="";const L=D.leagueStats;
  if(!L){box.append(el("div","Classement par catégorie non disponible pour l'instant.","card empty"));return}
