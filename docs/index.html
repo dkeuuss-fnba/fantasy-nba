@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Waivers Fantasy NBA</title>
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--mut:#6b6b6b;--card:#f4f4f2;--acc:#d9480f;--bd:#ddd}
-@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--mut:#9a9a9a;--card:#222;--bd:#383838}}
-body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:16px;max-width:1150px;margin:auto}
-h1{font-size:22px;margin:0 0 4px}.mut{color:var(--mut);font-size:13px}
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#6b6b6b;--card:#f4f4f2;--acc:#d9480f;--bd:#ddd;--ok:#2b9348;--ko:#d00000}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--mut:#9a9a9a;--card:#222;--bd:#383838;--ok:#5fd07f;--ko:#ff6b6b}}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:16px;max-width:1250px;margin:auto}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 6px}.mut{color:var(--mut);font-size:13px}
 .panel{background:var(--card);border-radius:10px;padding:12px;margin:12px 0}
 .sl{display:inline-block;width:110px;margin:4px 8px 4px 0;font-size:12px}
 .sl input{width:100%}
@@ -16,11 +16,23 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 .score{font-weight:700;color:var(--acc)}
-.win{color:#2b9348}.lose{color:#d00000}.close{font-weight:700}.tag{font-size:11px;background:var(--acc);color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px}
+.win{color:var(--ok)}.lose{color:var(--ko)}.close{font-weight:700}
+.tag{font-size:11px;background:var(--acc);color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px}
+.tag.o{background:#1c7ed6}.tag.t{background:#7048e8}
+.sug{border-bottom:1px solid var(--bd);padding:6px 0;font-size:14px}.sug:last-child{border:0}
+.add{color:var(--ok);font-weight:700}.drop{color:var(--ko);font-weight:700}
 </style></head><body>
 <h1>Waivers – 9 catégories</h1>
 <div class="mut" id="upd">Chargement…</div>
-<div class="panel" id="mu" style="display:none"><b id="mutitle"></b><div class="tablewrap"><table id="mt"></table></div><label style="display:block;margin-top:8px"><input type="checkbox" id="auto" checked> Priorités automatiques selon mon matchup, projection incluse (décoche pour régler les curseurs à la main)</label></div>
+
+<div class="panel" id="mu" style="display:none"><h2 id="mutitle"></h2><div class="tablewrap"><table id="mt"></table></div>
+<label style="display:block;margin-top:8px"><input type="checkbox" id="auto" checked> Priorités automatiques selon mon matchup, projection incluse (décoche pour régler les curseurs à la main)</label></div>
+
+<div class="panel"><h2>Suggestions d'ajout / drop</h2><div id="sug" class="mut">Chargement…</div>
+<label class="mut"><input type="checkbox" id="prot" checked> Ne pas proposer de lâcher mes joueurs blessés (OUT)</label></div>
+
+<div class="panel"><h2>Opportunités : titulaires blessés, remplaçants à saisir</h2><div id="opp" class="mut"></div></div>
+
 <div class="panel"><b>Mes besoins (0 = on s'en fiche, 3 = priorité)</b><div id="sliders"></div>
 <div style="margin-top:8px">
 <label>Calendrier pris en compte :
@@ -33,36 +45,41 @@ th:first-child,td:first-child{text-align:left}
 <label style="margin-left:12px"><input type="checkbox" id="hi" checked> Cacher les blessés (OUT)</label>
 <label style="margin-left:12px">Recherche <input type="text" id="q" size="12"></label></div></div>
 <div class="tablewrap"><table id="t"></table></div>
-<p class="mut">Semaine fantasy = lundi à dimanche (heure de la côte Est). « Reste semaine » compte les matchs pas encore commencés, aujourd'hui inclus. Score = écarts-types par catégorie × tes priorités + bonus (minutes en hausse, nombre de matchs vs la moyenne, mentions dans l'actu).</p>
+<p class="mut">Semaine fantasy = lundi à dimanche (heure de la côte Est). Score = écarts-types par catégorie × tes priorités + bonus (minutes en hausse, matchs vs moyenne, opportunité blessure, tendance de détention, actu). Suggestion = joueur libre bien classé comparé à ton joueur le moins utile pour ce matchup.</p>
 <script>
 const KEY="fantasy_w";let D=null,W={};
 const cats=["FG%","FT%","3PM","REB","AST","STL","BLK","TO","PTS"];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 try{W=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 cats.forEach(c=>{if(W[c]===undefined)W[c]=1});
-const sl=document.getElementById("sliders");
+const $=id=>document.getElementById(id);
+const sl=$("sliders");
 cats.forEach(c=>{const d=document.createElement("div");d.className="sl";
  const l=document.createElement("label");l.textContent=c;
  const i=document.createElement("input");i.type="range";i.min=0;i.max=3;i.step=0.5;i.value=W[c];
  i.oninput=()=>{W[c]=+i.value;try{localStorage.setItem(KEY,JSON.stringify(W))}catch(e){};draw()};
  d.append(l,i);sl.append(d)});
-["rk","hi","q","per","auto"].forEach(id=>document.getElementById(id).oninput=draw);
+["rk","hi","q","per","auto","prot"].forEach(id=>$(id).oninput=draw);
 fetch("data.json?"+Date.now()).then(r=>r.json()).then(j=>{D=j;
- document.getElementById("upd").textContent="Dernière mise à jour : "+j.updated+" — la semaine fantasy en cours se termine le "+j.weekEnd;draw()})
- .catch(()=>document.getElementById("upd").textContent="Pas encore de données : lance le robot (voir le guide).");
-function wt(c){return(document.getElementById("auto").checked&&D&&D.matchup)?D.matchup.auto[c]:W[c]}
-function g(p){const m=document.getElementById("per").value;
- const a=p.games,b=p.gamesNext;
+ $("upd").textContent="Dernière mise à jour : "+j.updated+" — la semaine fantasy en cours se termine le "+j.weekEnd;draw()})
+ .catch(()=>$("upd").textContent="Pas encore de données : lance le robot (voir le guide).");
+
+function wt(c){return($("auto").checked&&D&&D.matchup)?D.matchup.auto[c]:W[c]}
+function g(p){const m=$("per").value;const a=p.games,b=p.gamesNext;
  if(a===null||a===undefined)return null;
  return m==="now"?a:m==="next"?b:a+b}
-function score(p,avg){let s=0;cats.forEach(c=>s+=wt(c)*(p.z[c]||0));
+function base(p,avg){let s=0;cats.forEach(c=>s+=wt(c)*(p.z[c]||0));
  const x=g(p);
- s+=0.25*Math.max(-4,Math.min(6,p.minTrend))+(x===null?0:0.4*(x-avg))+0.4*Math.min(p.buzz,5);return s}
-function drawMu(){const m=D.matchup,box=document.getElementById("mu");
+ return s+0.25*clamp(p.minTrend,-4,6)+(x===null?0:0.4*(x-avg))}
+function scoreFA(p,avg){return base(p,avg)+0.4*Math.min(p.buzz,5)+Math.min(2,0.05*(p.oppoMin||0))+0.15*clamp(p.change||0,-2,8)}
+function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
+
+function drawMu(){const m=D.matchup,box=$("mu");
  if(!m){box.style.display="none";return}
  box.style.display="block";
- document.getElementById("mutitle").textContent="Mon matchup (période "+m.period+") : "+m.myTeam+" vs "+m.opponent+" | matchs restants des joueurs actifs : moi "+m.myGames+", adversaire "+m.oppGames;
- const t=document.getElementById("mt");t.textContent="";
- const h=t.insertRow();["",...cats].forEach(x=>{const c=document.createElement("th");c.textContent=x;h.append(c)});
+ $("mutitle").textContent="Mon matchup (période "+m.period+") : "+m.myTeam+" vs "+m.opponent+" | matchs restants des joueurs actifs : moi "+m.myGames+", adversaire "+m.oppGames;
+ const t=$("mt");t.textContent="";
+ const h=t.insertRow();["",...cats].forEach(x=>h.append(el("th",x)));
  const L={win_big:"gagné large",win_close:"gagné serré",lose_close:"perdu serré",lose_big:"perdu large"};
  [["Moi (actuel)","me"],["Adversaire (actuel)","opp"],["Moi (projeté)","meP"],["Adv. (projeté)","oppP"],["État (projeté)","S"],["Priorité auto","A"]].forEach(([lab,k])=>{
   const r=t.insertRow();r.insertCell().textContent=lab;
@@ -70,22 +87,55 @@ function drawMu(){const m=D.matchup,box=document.getElementById("mu");
    if(k==="S"){td.textContent=L[x.state];td.className=x.state.startsWith("win")?"win":"lose";if(x.state.endsWith("close"))td.classList.add("close")}
    else if(k==="A")td.textContent=m.auto[c];
    else td.textContent=(x[k]===null||x[k]===undefined)?"–":x[k]})})}
+
+function drawSug(avg){const box=$("sug");box.textContent="";box.className="";
+ if(!D.roster||!D.roster.length){box.className="mut";box.textContent="Ton roster n'a pas pu être lu : pas de suggestion.";return}
+ const prot=$("prot").checked;
+ const drops=D.roster.filter(p=>p.slot!=="IR"&&!(prot&&p.injury==="OUT")).map(p=>({p,s:base(p,avg)})).sort((a,b)=>a.s-b.s);
+ const fas=D.players.filter(p=>p.injury!=="OUT").map(p=>({p,s:scoreFA(p,avg)})).sort((a,b)=>b.s-a.s).slice(0,25);
+ const out=[];
+ for(const f of fas){if(!drops.length||out.length>=5)break;
+  const d=drops[0],gain=f.s-d.s;
+  if(gain>0.5){out.push({f,d,gain});drops.shift()}}
+ if(!out.length){box.className="mut";box.textContent="Aucun échange clairement favorable pour l'instant : ton roster est solide pour ce matchup.";return}
+ out.forEach(({f,d,gain})=>{
+  const row=el("div",undefined,"sug");
+  row.append(el("span","Ajoute "+f.p.name+" ("+f.p.team+")","add"),el("span"," – lâche "),el("span",d.p.name+" ("+d.p.team+")","drop"),
+   el("span","  gain "+gain.toFixed(1)));
+  const dl=cats.map(c=>[c,wt(c)*((f.p.z[c]||0)-(d.p.z[c]||0))]).sort((a,b)=>b[1]-a[1]);
+  const up=dl.filter(x=>x[1]>0.3).slice(0,3).map(x=>"+ "+x[0]);
+  const dn=dl.filter(x=>-0.5>x[1]).slice(-2).map(x=>"− "+x[0]);
+  const why=[...up,...dn].join(", ");
+  const extra=[];if(f.p.oppo&&f.p.oppo.length)extra.push("opportunité : "+f.p.oppo[0]);
+  if(f.p.rookie)extra.push("rookie");
+  row.append(el("div",why+(extra.length?" | "+extra.join(" | "):""),"mut"));
+  box.append(row)})}
+
+function drawOpp(){const box=$("opp");box.textContent="";
+ const L=D.players.filter(p=>p.oppo&&p.oppo.length).sort((a,b)=>b.oppoMin-a.oppoMin).slice(0,8);
+ if(!L.length){box.textContent="Aucun titulaire blessé repéré parmi les équipes des joueurs libres.";return}
+ L.forEach(p=>{const row=el("div",undefined,"sug");
+  row.append(el("b",p.name+" ("+p.team+")"),el("span"," : "+p.min+" min/match, profite de l'absence de "+p.oppo.join(", ")));
+  box.append(row)})}
+
 function draw(){if(!D)return;
  drawMu();
- const on=document.getElementById("auto").checked&&D.matchup;
+ const on=$("auto").checked&&D.matchup;
  document.querySelectorAll("#sliders input").forEach(i=>i.disabled=!!on);
- const q=document.getElementById("q").value.toLowerCase();
+ const q=$("q").value.toLowerCase();
  const vals=D.players.map(g).filter(v=>v!==null);
  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
- let L=D.players.filter(p=>(!document.getElementById("rk").checked||p.rookie)
-  &&(!document.getElementById("hi").checked||p.injury!=="OUT")&&p.name.toLowerCase().includes(q))
-  .map(p=>({p,s:score(p,avg)})).sort((a,b)=>b.s-a.s).slice(0,40);
- const t=document.getElementById("t");t.textContent="";
- const h=t.insertRow();["Joueur","Score","MIN","Δ MIN 7j","Reste semaine","Sem. prochaine","Buzz",...cats].forEach(x=>{const c=document.createElement("th");c.textContent=x;h.append(c)});
+ drawSug(avg);drawOpp();
+ const L=D.players.filter(p=>(!$("rk").checked||p.rookie)&&(!$("hi").checked||p.injury!=="OUT")&&p.name.toLowerCase().includes(q))
+  .map(p=>({p,s:scoreFA(p,avg)})).sort((a,b)=>b.s-a.s).slice(0,40);
+ const t=$("t");t.textContent="";
+ const h=t.insertRow();["Joueur","Score","MIN","Δ MIN 7j","Reste sem.","Sem. proch.","Jours (reste | proch.)","B2B","% own","Δ own","Buzz",...cats].forEach(x=>h.append(el("th",x)));
  L.forEach(({p,s})=>{const r=t.insertRow();
   const n=r.insertCell();n.textContent=p.name+" ("+p.team+")";
-  if(p.rookie){const e=document.createElement("span");e.className="tag";e.textContent="ROOKIE";n.append(e)}
-  if(p.injury&&p.injury!=="ACTIVE"){const e=document.createElement("span");e.className="tag";e.textContent=p.injury;n.append(e)}
-  [s.toFixed(1),p.min,p.minTrend,p.games??"–",p.gamesNext??"–",p.buzz,...cats.map(c=>p.stats[c])].forEach((v,i)=>{
-   const c=r.insertCell();c.textContent=v;if(i==0)c.className="score"})})}
+  if(p.rookie)n.append(el("span","ROOKIE","tag"));
+  if(p.oppo&&p.oppo.length)n.append(el("span","OPPO","tag o"));
+  if(p.change>=3)n.append(el("span","TENDANCE","tag t"));
+  if(p.injury&&p.injury!=="ACTIVE")n.append(el("span",p.injury,"tag"));
+  [s.toFixed(1),p.min,p.minTrend,p.games??"–",p.gamesNext??"–",(p.days||"–")+" | "+(p.daysNext||"–"),p.b2b,p.owned+"%",(p.change>0?"+":"")+p.change,p.buzz,...cats.map(c=>p.stats[c])].forEach((v,i)=>{
+   const c=r.insertCell();c.textContent=v;if(i===0)c.className="score"})})}
 </script></body></html>
