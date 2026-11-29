@@ -113,6 +113,7 @@ except Exception as ex:
 
 # ---------- Salaires (tous les rosters de la ligue) ----------
 salary, all_sal, payroll = {}, [], {}
+SRC = cfg.get("salary_source", "keeper")   # keeper | bid | future
 try:
     hdr2 = {}
     s2, sw = os.environ.get("ESPN_S2"), os.environ.get("SWID")
@@ -120,7 +121,8 @@ try:
         hdr2["Cookie"] = f"espn_s2={s2}; SWID={sw}"
     data = http_json("https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/"
                      f"{Y}/segments/0/leagues/{cfg['league_id']}?view=mRoster&view=mDraftDetail&view=mSettings&view=mTeam", hdr2)
-    id2name, keeper, owner_of = {}, {}, {}
+    id2name, owner_of, vals = {}, {}, {}
+    shown = 0
     for t in data.get("teams", []):
         owner = t.get("name") or ((t.get("location") or "") + " " + (t.get("nickname") or "")).strip() or str(t.get("id"))
         for e in (t.get("roster") or {}).get("entries", []):
@@ -128,21 +130,27 @@ try:
             nm = clean((pe.get("player") or {}).get("fullName", ""))
             id2name[e.get("playerId")] = nm
             owner_of[nm] = owner
-            if pe.get("keeperValue"):
-                keeper[nm] = pe["keeperValue"]
-    bids = {}
+            vals[nm] = {"keeper": pe.get("keeperValue"), "future": pe.get("keeperValueFuture"), "bid": None,
+                        "label": (pe.get("player") or {}).get("fullName", nm)}
+            if shown == 0:
+                print("CHAMPS ENTREE:", sorted(e.keys()))
+                print("CHAMPS PLAYERPOOLENTRY:", sorted(pe.keys()))
+                shown = 1
     for pk in (data.get("draftDetail") or {}).get("picks", []):
         nm = id2name.get(pk.get("playerId"))
-        if nm and pk.get("bidAmount"):
-            bids[nm] = pk["bidAmount"]
-    for nm in set(keeper) | set(bids):
-        salary[nm] = keeper.get(nm) or bids.get(nm)
-    for nm, v in salary.items():
-        payroll[owner_of.get(nm, "?")] = payroll.get(owner_of.get(nm, "?"), 0) + v
-    all_sal = sorted(({"player": nm, "owner": owner_of.get(nm, "?"), "salary": v} for nm, v in salary.items()),
-                     key=lambda x: -x["salary"])[:80]
-    print("SALAIRES: keeperValue", len(keeper), "| enchères du draft", len(bids), "| total", len(salary))
-    print("EXEMPLES SALAIRES:", list(salary.items())[:5])
+        if nm in vals and pk.get("bidAmount"):
+            vals[nm]["bid"] = pk["bidAmount"]
+    for nm, v in vals.items():
+        chosen = v.get(SRC)
+        if chosen:
+            salary[nm] = chosen
+        payroll[owner_of.get(nm, "?")] = payroll.get(owner_of.get(nm, "?"), 0) + (chosen or 0)
+    all_sal = sorted(({"player": v["label"], "owner": owner_of.get(nm, "?"), "salary": v.get(SRC),
+                       "keeper": v["keeper"], "bid": v["bid"], "future": v["future"]}
+                      for nm, v in vals.items()), key=lambda x: -(x["salary"] or 0))[:150]
+    print("SALAIRES (source retenue:", SRC + "):", len(salary), "joueurs")
+    for x in all_sal[:6]:
+        print("  ", x)
     print("REGLAGES DRAFT:", json.dumps((data.get("settings") or {}).get("draftSettings"))[:300])
 except Exception as exc:
     print("Salaires indisponibles:", exc)
