@@ -15,7 +15,7 @@ nav button{background:none;border:0;border-bottom:3px solid transparent;color:va
 nav button.on{color:var(--ink);border-color:var(--ac)}
 nav button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 main{max-width:1100px;margin:auto;padding:16px}
-main.wide{max-width:none;padding:12px 8px}
+main.wide{max-width:1200px}
 section[hidden]{display:none}
 .card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:14px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
@@ -34,7 +34,7 @@ input[type=text],select{background:var(--sf);color:var(--ink);border:1px solid v
 table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
 th,td{padding:6px 7px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
 th{position:sticky;top:0;background:var(--sf);color:var(--mut);font-weight:600}
-td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--sf)}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--sf);width:175px;min-width:175px;max-width:175px}
 .sc{font-weight:700;color:var(--ac)}
 .sl{display:grid;grid-template-columns:70px 1fr 30px;gap:8px;align-items:center;margin:6px 0}
 .sl input{width:100%}
@@ -194,7 +194,7 @@ function drawTable(avg){const q=$("q").value.toLowerCase();
   else th.textContent=lab;
   h.append(th)});
  if(!L.length){const r=t.insertRow(),c=r.insertCell();c.colSpan=20;c.className="empty";c.textContent="Aucun joueur ne correspond à ta recherche.";return}
- L.forEach(({p,s})=>{const r=t.insertRow();const n=r.insertCell();n.style.whiteSpace="normal";n.style.minWidth="150px";
+ L.forEach(({p,s})=>{const r=t.insertRow();const n=r.insertCell();n.style.whiteSpace="normal";
   const nm=el("div",p.name+" ("+p.team+")");nm.style.fontWeight="600";n.append(nm);
   const sub=el("div");
   [[p.rookie,"Rookie","chip"],[p.oppo&&p.oppo.length,"Opportunité","chip am"],[p.change>=3,"Tendance","chip ok"],[p.injury&&p.injury!=="ACTIVE",p.injury,"chip ko"]]
