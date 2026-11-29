@@ -1,0 +1,11 @@
+{
+  "league_id": 0,
+  "season": 2027,
+  "team_id": 1,
+  "pool_size": 150,
+  "rookies": ["Cooper Flagg", "Dylan Harper", "VJ Edgecombe", "Kon Knueppel", "Ace Bailey"],
+  "rss": [
+    "https://www.rotowire.com/rss/news.php?sport=NBA",
+    "https://www.espn.com/espn/rss/nba/news"
+  ]
+}
