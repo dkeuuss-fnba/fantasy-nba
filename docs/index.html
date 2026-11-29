@@ -29,7 +29,8 @@ th:first-child,td:first-child{text-align:left}
 <label style="display:block;margin-top:8px"><input type="checkbox" id="auto" checked> Priorités automatiques selon mon matchup, projection incluse (décoche pour régler les curseurs à la main)</label></div>
 
 <div class="panel"><h2>Suggestions d'ajout / drop</h2><div id="sug" class="mut">Chargement…</div>
-<label class="mut"><input type="checkbox" id="prot" checked> Ne pas proposer de lâcher mes joueurs blessés (OUT)</label></div>
+<label class="mut"><input type="checkbox" id="core" checked> Protéger mes meilleurs joueurs (ne proposer de lâcher que mes 4 plus faibles, jamais mes 3 plus gros salaires)</label><br><label class="mut"><input type="checkbox" id="prot" checked> Ne pas proposer de lâcher mes joueurs blessés (OUT)</label></div>
+<div class="panel" id="salp" style="display:none"><h2>Salaires de la ligue</h2><div class="mut" id="payroll"></div><div class="tablewrap"><table id="salt"></table></div></div>
 
 <div class="panel"><h2>Opportunités : titulaires blessés, remplaçants à saisir</h2><div id="opp" class="mut"></div></div>
 
@@ -59,7 +60,7 @@ cats.forEach(c=>{const d=document.createElement("div");d.className="sl";
  const i=document.createElement("input");i.type="range";i.min=0;i.max=3;i.step=0.5;i.value=W[c];
  i.oninput=()=>{W[c]=+i.value;try{localStorage.setItem(KEY,JSON.stringify(W))}catch(e){};draw()};
  d.append(l,i);sl.append(d)});
-["rk","hi","q","per","auto","prot"].forEach(id=>$(id).oninput=draw);
+["rk","hi","q","per","auto","prot","core"].forEach(id=>$(id).oninput=draw);
 fetch("data.json?"+Date.now()).then(r=>r.json()).then(j=>{D=j;
  $("upd").textContent="Dernière mise à jour : "+j.updated+" — la semaine fantasy en cours se termine le "+j.weekEnd;draw()})
  .catch(()=>$("upd").textContent="Pas encore de données : lance le robot (voir le guide).");
@@ -91,22 +92,27 @@ function drawMu(){const m=D.matchup,box=$("mu");
 function drawSug(avg){const box=$("sug");box.textContent="";box.className="";
  if(!D.roster||!D.roster.length){box.className="mut";box.textContent="Ton roster n'a pas pu être lu : pas de suggestion.";return}
  const prot=$("prot").checked;
- const drops=D.roster.filter(p=>p.slot!=="IR"&&!(prot&&p.injury==="OUT")).map(p=>({p,s:base(p,avg)})).sort((a,b)=>a.s-b.s);
+ const val=p=>cats.reduce((a,c)=>a+(p.z[c]||0),0);
+ let pool=D.roster.filter(p=>p.slot!=="IR"&&!(prot&&p.injury==="OUT")&&!(D.untouchables||[]).includes(p.name));
+ if($("core").checked){
+  const top=D.roster.filter(p=>p.salary).sort((a,b)=>b.salary-a.salary).slice(0,3).map(p=>p.name);
+  pool=pool.filter(p=>!top.includes(p.name)).sort((a,b)=>val(a)-val(b)).slice(0,4)}
+ const drops=pool.map(p=>({p,s:base(p,avg)})).sort((a,b)=>a.s-b.s);
  const fas=D.players.filter(p=>p.injury!=="OUT").map(p=>({p,s:scoreFA(p,avg)})).sort((a,b)=>b.s-a.s).slice(0,25);
  const out=[];
  for(const f of fas){if(!drops.length||out.length>=5)break;
   const d=drops[0],gain=f.s-d.s;
-  if(gain>0.5){out.push({f,d,gain});drops.shift()}}
+  if(gain>1){out.push({f,d,gain});drops.shift()}}
  if(!out.length){box.className="mut";box.textContent="Aucun échange clairement favorable pour l'instant : ton roster est solide pour ce matchup.";return}
  out.forEach(({f,d,gain})=>{
   const row=el("div",undefined,"sug");
-  row.append(el("span","Ajoute "+f.p.name+" ("+f.p.team+")","add"),el("span"," – lâche "),el("span",d.p.name+" ("+d.p.team+")","drop"),
+  row.append(el("span","Ajoute "+f.p.name+" ("+f.p.team+")","add"),el("span"," – lâche "),el("span",d.p.name+" ("+d.p.team+")"+(d.p.salary?" – salaire "+d.p.salary:""),"drop"),
    el("span","  gain "+gain.toFixed(1)));
   const dl=cats.map(c=>[c,wt(c)*((f.p.z[c]||0)-(d.p.z[c]||0))]).sort((a,b)=>b[1]-a[1]);
   const up=dl.filter(x=>x[1]>0.3).slice(0,3).map(x=>"+ "+x[0]);
   const dn=dl.filter(x=>-0.5>x[1]).slice(-2).map(x=>"− "+x[0]);
   const why=[...up,...dn].join(", ");
-  const extra=[];if(f.p.oppo&&f.p.oppo.length)extra.push("opportunité : "+f.p.oppo[0]);
+  const extra=[];if(f.p.salary)extra.push("salaire "+f.p.salary);if(f.p.oppo&&f.p.oppo.length)extra.push("opportunité : "+f.p.oppo[0]);
   if(f.p.rookie)extra.push("rookie");
   row.append(el("div",why+(extra.length?" | "+extra.join(" | "):""),"mut"));
   box.append(row)})}
@@ -118,7 +124,15 @@ function drawOpp(){const box=$("opp");box.textContent="";
   row.append(el("b",p.name+" ("+p.team+")"),el("span"," : "+p.min+" min/match, profite de l'absence de "+p.oppo.join(", ")));
   box.append(row)})}
 
+function drawSal(){const box=$("salp");
+ if(!D.salaries||!D.salaries.length){box.style.display="none";return}
+ box.style.display="block";
+ $("payroll").textContent="Masse salariale par équipe : "+Object.entries(D.payroll||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" "+v).join(" | ");
+ const t=$("salt");t.textContent="";
+ const h=t.insertRow();["Joueur","Équipe fantasy","Salaire"].forEach(x=>h.append(el("th",x)));
+ D.salaries.forEach(x=>{const r=t.insertRow();r.insertCell().textContent=x.player;r.insertCell().textContent=x.owner;r.insertCell().textContent=x.salary})}
 function draw(){if(!D)return;
+ drawSal();
  drawMu();
  const on=$("auto").checked&&D.matchup;
  document.querySelectorAll("#sliders input").forEach(i=>i.disabled=!!on);
