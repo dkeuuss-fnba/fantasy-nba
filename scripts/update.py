@@ -113,7 +113,7 @@ except Exception as ex:
 
 # ---------- Salaires (tous les rosters de la ligue) ----------
 salary, all_sal, payroll = {}, [], {}
-SRC = cfg.get("salary_source", "keeper")   # keeper | bid | future
+SRC = cfg.get("salary_source", "auto")   # auto | waiver | bid | keeper | future
 try:
     hdr2 = {}
     s2, sw = os.environ.get("ESPN_S2"), os.environ.get("SWID")
@@ -130,7 +130,7 @@ try:
             nm = clean((pe.get("player") or {}).get("fullName", ""))
             id2name[e.get("playerId")] = nm
             owner_of[nm] = owner
-            vals[nm] = {"keeper": pe.get("keeperValue"), "future": pe.get("keeperValueFuture"), "bid": None,
+            vals[nm] = {"keeper": pe.get("keeperValue"), "future": pe.get("keeperValueFuture"), "bid": None, "wbid": None,
                         "label": (pe.get("player") or {}).get("fullName", nm)}
             if shown == 0:
                 print("CHAMPS ENTREE:", sorted(e.keys()))
@@ -140,14 +140,42 @@ try:
         nm = id2name.get(pk.get("playerId"))
         if nm in vals and pk.get("bidAmount"):
             vals[nm]["bid"] = pk["bidAmount"]
+    # prix payé lors d'un ajout par waiver (dernier ajout connu de chaque joueur)
+    try:
+        base = ("https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/"
+                f"{Y}/segments/0/leagues/{cfg['league_id']}")
+        txd = http_json(base + "?view=mTransactions2", hdr2)
+        txs = txd.get("transactions", [])
+        wb = {}
+        for tr in sorted(txs, key=lambda x: x.get("proposedDate", 0)):
+            if tr.get("status") not in (None, "EXECUTED"):
+                continue
+            for it in tr.get("items", []):
+                if it.get("type") == "ADD" and tr.get("bidAmount") is not None:
+                    wb[it.get("playerId")] = tr.get("bidAmount")
+        for pid, amt in wb.items():
+            nm = id2name.get(pid)
+            if nm in vals:
+                vals[nm]["wbid"] = amt
+        print("TRANSACTIONS lues:", len(txs), "| joueurs avec enchère waiver:", sum(1 for v in vals.values() if v["wbid"] is not None))
+        print("EXEMPLE TRANSACTION:", json.dumps(txs[0])[:400] if txs else None)
+    except Exception as exc:
+        print("Transactions indisponibles:", exc)
+    def pick_salary(v):
+        if SRC == "auto":
+            for k in ("wbid", "bid", "keeper"):
+                if v.get(k):
+                    return v[k]
+            return None
+        return v.get({"waiver": "wbid"}.get(SRC, SRC))
     for nm, v in vals.items():
-        chosen = v.get(SRC)
+        chosen = pick_salary(v)
         if chosen:
             salary[nm] = chosen
         payroll[owner_of.get(nm, "?")] = payroll.get(owner_of.get(nm, "?"), 0) + (chosen or 0)
     all_sal = sorted(({"player": v["label"], "owner": owner_of.get(nm, "?"), "salary": v.get(SRC),
-                       "keeper": v["keeper"], "bid": v["bid"], "future": v["future"]}
-                      for nm, v in vals.items()), key=lambda x: -(x["salary"] or 0))[:150]
+                       "keeper": v["keeper"], "bid": v["bid"], "future": v["future"], "waiver": v["wbid"]}
+                      for nm, v in vals.items()), key=lambda x: -(x["salary"] or 0))[:200]
     print("SALAIRES (source retenue:", SRC + "):", len(salary), "joueurs")
     for x in all_sal[:6]:
         print("  ", x)
