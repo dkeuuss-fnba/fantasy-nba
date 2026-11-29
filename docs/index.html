@@ -62,6 +62,8 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
   <summary><b>Ajuster ma recherche</b> <span class="mut">(priorités, calendrier, protections)</span></summary>
   <label class="ck"><input type="checkbox" id="auto"><span>Priorités automatiques selon mon matchup<br><span class="mut">Désactivé, tu règles les curseurs toi-même (0 = on s'en fiche, 3 = priorité).</span></span></label>
   <div id="sliders"></div>
+  <div class="sl" style="grid-template-columns:130px 1fr 30px;margin-top:8px"><span>Poids du Pr15</span><input type="range" id="prw" min="0" max="3" step="0.5" aria-label="Poids du Pr15"><span id="prwv"></span></div>
+  <div class="mut">Le Pr15 est le classement du joueur sur 15 jours. Plus tu montes ce curseur, plus un bon rang compte dans le score, les échanges et les trades.</div>
   <div class="bar" style="margin-top:10px">
    <select id="per" aria-label="Période prise en compte">
     <option value="both">Reste de la semaine + semaine prochaine</option>
@@ -77,7 +79,13 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
   <label><input type="checkbox" id="hi"> Cacher les blessés (OUT)</label>
  </div>
  <div class="tw"><table id="t"></table></div>
- <p class="mut">Clique sur un en-tête de colonne pour trier (une deuxième fois pour inverser). Pour TO, le premier clic place les moins de pertes de balle en premier. Les stats sont des moyennes par match sur 15 jours. Le score combine tes priorités par catégorie, les minutes, le calendrier, les blessures chez les coéquipiers et la tendance de détention.</p>
+ <p class="mut">Clique sur un en-tête de colonne pour trier (une deuxième fois pour inverser). Pr15 : rang sur 15 jours parmi les joueurs de ta ligue (1 = meilleur, estimé par le robot comme le Player Rater d'ESPN). Pour TO et Pr15, le premier clic place les moins de pertes de balle en premier. Les stats sont des moyennes par match sur 15 jours. Le score combine tes priorités par catégorie, les minutes, le calendrier, les blessures chez les coéquipiers et la tendance de détention.</p>
+</section>
+<section id="tab-trades" hidden>
+ <h2>Propositions de trades</h2>
+ <div class="mut" style="margin-bottom:8px">Échanges 1 contre 1 qui comblent mes catégories faibles (selon mon classement de ligue) tout en aidant l'autre équipe dans les siennes. Ce sont des idées de départ : l'autre manager reste libre de refuser.</div>
+ <div class="bar"><label>Écart de salaire maximum entre les deux joueurs <input type="text" id="sal" size="4" inputmode="numeric"></label><span class="mut">0 = ne pas filtrer. Utilise la règle de ton cap.</span></div>
+ <div id="trd"></div>
 </section>
 <section id="tab-ligue" hidden>
  <div id="lg"></div>
@@ -91,9 +99,9 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 const $=id=>document.getElementById(id);
 const cats=["FG%","FT%","3PM","REB","AST","STL","BLK","TO","PTS"];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const TABS=[["matchup","Mon matchup"],["afaire","À faire"],["waivers","Waivers"],["ligue","Ligue"]];
+const TABS=[["matchup","Mon matchup"],["afaire","À faire"],["waivers","Waivers"],["trades","Trades"],["ligue","Ligue"]];
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
-let D=null,S={per:"both",auto:true,prot:true,core:true,rk:false,hi:true,W:{}};
+let D=null,S={per:"both",salTol:0,prw:1,auto:true,prot:true,core:true,rk:false,hi:true,W:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem("fantasy_s2"))||{})}catch(e){}
 cats.forEach(c=>{if(S.W[c]===undefined)S.W[c]=1});
 function save(){try{localStorage.setItem("fantasy_s2",JSON.stringify(S))}catch(e){}}
@@ -105,6 +113,8 @@ function show(id){$("main").classList.toggle("wide",id==="waivers"||id==="ligue"
 ["per"].forEach(k=>{$(k).value=S[k];$(k).oninput=()=>{S[k]=$(k).value;save();draw()}});
 ["auto","prot","core","rk","hi"].forEach(k=>{$(k).checked=!!S[k];$(k).oninput=()=>{S[k]=$(k).checked;save();draw()}});
 $("q").oninput=draw;
+$("prw").value=S.prw;$("prwv").textContent=S.prw;$("prw").oninput=()=>{S.prw=+$("prw").value;$("prwv").textContent=S.prw;save();draw()};
+$("sal").value=S.salTol||0;$("sal").oninput=()=>{S.salTol=+$("sal").value||0;save();draw()};
 cats.forEach(c=>{const r=el("div",undefined,"sl");r.append(el("span",c));
  const i=el("input");i.type="range";i.min=0;i.max=3;i.step=0.5;i.value=S.W[c];i.setAttribute("aria-label","Priorité "+c);
  const v=el("span",String(S.W[c]));
@@ -118,7 +128,8 @@ fetch("data.json?"+Date.now()).then(r=>r.json()).then(j=>{D=j;
 
 function wt(c){return(S.auto&&D&&D.matchup)?D.matchup.auto[c]:S.W[c]}
 function g(p){const a=p.games,b=p.gamesNext;if(a===null||a===undefined)return null;return S.per==="now"?a:S.per==="next"?b:a+b}
-function base(p,avg){let s=0;cats.forEach(c=>s+=wt(c)*(p.z[c]||0));const x=g(p);
+function prb(p){return(p.pr15===null||p.pr15===undefined)?0:S.prw*0.8*clamp((120-p.pr15)/60,-1,1.5)}
+function base(p,avg){let s=prb(p);cats.forEach(c=>s+=wt(c)*(p.z[c]||0));const x=g(p);
  return s+0.25*clamp(p.minTrend,-4,6)+(x===null?0:0.4*(x-avg))}
 function scoreFA(p,avg){return base(p,avg)+0.4*Math.min(p.buzz,5)+Math.min(2,0.05*(p.oppoMin||0))+0.15*clamp(p.change||0,-2,8)}
 function fmt(c,v){if(v===null||v===undefined)return"–";return(c==="FG%"||c==="FT%")?(v*100).toFixed(1)+"%":(Math.abs(v)>=100?Math.round(v):v)}
@@ -167,6 +178,7 @@ function drawSug(avg){const box=$("sug");box.textContent="";
   if(f.p.oppo&&f.p.oppo.length)chips.append(el("span","Opportunité : "+f.p.oppo[0],"chip am"));
   if(f.p.rookie)chips.append(el("span","Rookie","chip"));
   if(f.p.salary)chips.append(el("span","Salaire "+f.p.salary,"chip"));
+  if(f.p.pr15&&d.p.pr15)chips.append(el("span","Pr15 : "+f.p.pr15+" contre "+d.p.pr15,"chip"));
   chips.append(el("span","Gain de score "+gain.toFixed(1),"chip"));
   c.append(chips);box.append(c)})}
 
@@ -177,9 +189,9 @@ function drawOpp(){const box=$("opp");box.textContent="";
   c.append(el("h3",p.name+" ("+p.team+")"),el("div",p.min+" min par match. Profite de l'absence de "+p.oppo.join(", ")+".","mut"));box.append(c)})}
 
 let SORT={k:"score",dir:-1};
-const COLS=[["Joueur","name"],["Score","score"],["MIN","min"],["Δ MIN","minTrend"],["Reste","games"],["Proch.","gamesNext"],["B2B","b2b"],["% own","owned"],["Δ own","change"],...cats.map(c=>[c,"cat:"+c])];
+const COLS=[["Joueur","name"],["Score","score"],["Pr15","pr15"],["MIN","min"],["Δ MIN","minTrend"],["Reste","games"],["Proch.","gamesNext"],["B2B","b2b"],["% own","owned"],["Δ own","change"],...cats.map(c=>[c,"cat:"+c])];
 function sv(p,s,k){if(k==="score")return s;if(k==="name")return p.name;if(k.startsWith("cat:"))return p.stats[k.slice(4)];const v=p[k];return v===null||v===undefined?-1:v}
-function sortBy(k){if(SORT.k===k)SORT.dir=-SORT.dir;else{SORT.k=k;SORT.dir=(k==="name"||k==="cat:TO")?1:-1}draw()}
+function sortBy(k){if(SORT.k===k)SORT.dir=-SORT.dir;else{SORT.k=k;SORT.dir=(k==="name"||k==="cat:TO"||k==="pr15")?1:-1}draw()}
 function drawTable(avg){const q=$("q").value.toLowerCase();
  const A=D.players.filter(p=>(!S.rk||p.rookie)&&(!S.hi||p.injury!=="OUT")&&p.name.toLowerCase().includes(q))
   .map(p=>({p,s:scoreFA(p,avg)}));
@@ -204,7 +216,7 @@ function drawTable(avg){const q=$("q").value.toLowerCase();
   const dd=[p.days?"Reste : "+p.days:"",p.daysNext?"Proch. : "+p.daysNext:""].filter(Boolean).join(" · ");
   if(dd){const d=el("span",dd,"mut");d.style.fontSize="11px";sub.append(d)}
   n.append(sub);
-  [s.toFixed(1),p.min,p.minTrend,p.games??"–",p.gamesNext??"–",p.b2b,p.owned+"%",(p.change>0?"+":"")+p.change,...cats.map(c=>p.stats[c])]
+  [s.toFixed(1),p.pr15??"–",p.min,p.minTrend,p.games??"–",p.gamesNext??"–",p.b2b,p.owned+"%",(p.change>0?"+":"")+p.change,...cats.map(c=>p.stats[c])]
    .forEach((v,i)=>{const c=r.insertCell();c.textContent=v;if(i===0)c.className="sc"})})}
 
 function drawSal(){const t=$("salt");t.textContent="";
@@ -237,7 +249,47 @@ function drawLg(){const box=$("lg");box.textContent="";const L=D.leagueStats;
    d.append(el("h3","Semaine "+u.period+" contre "+u.opponent+" : "+u.wins+" catégories sur 9 en ma faveur"));
    const ch=el("div");cats.forEach(c=>{const x=u.cats[c];if(x)ch.append(el("span",c+(x.win?" ✓":" ✗"),"chip "+(x.win?"ok":"ko")))});
    d.append(ch);c2.append(d)});box.append(c2)}}
+function needW(id){const L=D.leagueStats;if(!L)return null;const t=L.teams.find(x=>x.id===id);if(!t)return null;
+ const w={};cats.forEach(c=>w[c]=0.5+2.5*((t.rank[c]||1)-1)/Math.max(1,L.n-1));return w}
+function drawTrades(){const box=$("trd");box.textContent="";
+ const empty=m=>box.append(el("div",m,"card empty"));
+ const L=D.leagueStats,R=D.allRosters||[];
+ if(!L||!R.length||!D.roster||!D.roster.length)return empty("Classement ou rosters indisponibles : pas de proposition pour l'instant.");
+ const myW=needW(L.me);if(!myW)return empty("Ton équipe n'a pas été trouvée dans le classement.");
+ const val=p=>cats.reduce((a,c)=>a+(p.z[c]||0),0);
+ let givers=D.roster.filter(p=>p.slot!=="IR"&&p.injury!=="OUT"&&!(D.untouchables||[]).includes(p.name));
+ if(S.core){const top=D.roster.filter(p=>p.salary).sort((a,b)=>b.salary-a.salary).slice(0,3).map(p=>p.name);givers=givers.filter(p=>!top.includes(p.name))}
+ const tol=+S.salTol||0,C=[];
+ R.filter(t=>t.id!==L.me).forEach(T=>{const thW=needW(T.id);if(!thW)return;
+  T.players.filter(b=>b.slot!=="IR"&&b.injury!=="OUT").forEach(B=>{givers.forEach(A=>{
+   let mg=0,tg=0;cats.forEach(c=>{const d=(B.z[c]||0)-(A.z[c]||0);mg+=myW[c]*d;tg-=thW[c]*d});
+   if(1>mg||0.5>tg||val(B)-val(A)>2||(A.pr15&&B.pr15&&S.prw>0&&A.pr15-B.pr15>40))return;
+   const sd=(A.salary&&B.salary)?B.salary-A.salary:null;
+   if(tol>0&&sd!==null&&Math.abs(sd)>tol)return;
+   C.push({A,B,T,mg,tg,sd,score:Math.min(mg,tg*1.5)})})})});
+ C.sort((x,y)=>y.score-x.score);
+ const out=[],usedA=new Set(),usedB=new Set(),perT={};
+ for(const c of C){if(out.length>=8)break;
+  if(usedA.has(c.A.name)||usedB.has(c.B.name)||(perT[c.T.id]||0)>=2)continue;
+  usedA.add(c.A.name);usedB.add(c.B.name);perT[c.T.id]=(perT[c.T.id]||0)+1;out.push(c)}
+ if(!out.length)return empty("Aucune proposition équilibrée trouvée avec ces réglages. Essaie d'augmenter l'écart de salaire ou mets-le à 0.");
+ out.forEach(({A,B,T,mg,tg,sd,score})=>{const c=el("div",undefined,"card");
+  const r=el("div",undefined,"sw");
+  r.append(el("span","Tu donnes "+A.name+" ("+A.team+")"+(A.salary?" · "+A.salary:""),"drop"),el("span","Tu reçois "+B.name+" ("+B.team+")"+(B.salary?" · "+B.salary:""),"add"));
+  c.append(r,el("div","avec "+T.name,"mut"));
+  const ch=el("div");ch.style.marginTop="6px";
+  const lab=score>=2.5?["Bonnes chances","ok"]:score>=1.2?["Possible","am"]:["À tenter",""];
+  ch.append(el("span",lab[0],"chip "+lab[1]));
+  const dl=cats.map(k=>[k,myW[k]*((B.z[k]||0)-(A.z[k]||0))]).sort((a,b)=>b[1]-a[1]);
+  dl.filter(x=>x[1]>0.4).slice(0,3).forEach(x=>ch.append(el("span","Moi + "+x[0],"chip ok")));
+  dl.filter(x=>-0.5>x[1]).slice(-2).forEach(x=>ch.append(el("span","Moi − "+x[0],"chip ko")));
+  const tw=needW(T.id),tl=cats.map(k=>[k,tw[k]*((A.z[k]||0)-(B.z[k]||0))]).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>0.4).slice(0,2);
+  tl.forEach(x=>ch.append(el("span","Eux + "+x[0],"chip")));
+  if(A.pr15&&B.pr15)ch.append(el("span","Pr15 : "+A.pr15+" → "+B.pr15,"chip"));
+  if(sd!==null)ch.append(el("span","Écart de salaire "+(sd>0?"+":"")+sd,"chip"));
+  c.append(ch);box.append(c)})}
 function draw(){if(!D)return;
+ drawTrades();
  drawLg();
  document.querySelectorAll("#sliders input").forEach(i=>i.disabled=!!(S.auto&&D.matchup));
  const vals=D.players.map(g).filter(v=>v!==null);
