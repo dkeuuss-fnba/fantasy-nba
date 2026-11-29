@@ -1,5 +1,4 @@
-import operator
-import json, os, sys, unicodedata, urllib.request, statistics as st, datetime as dt
+import json, os, sys, operator, unicodedata, urllib.request, statistics as st, datetime as dt
 import feedparser
 from espn_api.basketball import League
 
@@ -69,7 +68,56 @@ for p in fas:
     s15 = get_avg(p, "last_15") or get_avg(p, "last_30") or get_avg(p, "total")
     s7 = get_avg(p, "last_7")
     tot = get_avg(p, "total")
-    if not s15:
-        continue
-        if operator.lt(s15.get("MIN") or 99, 8):
-        continue
+    if not s15 or operator.lt(s15.get("MIN") or 99, 8): continue
+    team = getattr(p, "proTeam", "")
+    games = team_games.get(norm(team)) if team_games else None
+    rows.append({
+        "name": p.name, "team": team, "pos": getattr(p, "position", ""),
+        "injury": getattr(p, "injuryStatus", ""),
+        "owned": round(getattr(p, "percent_owned", 0) or 0, 1),
+        "change": round(getattr(p, "percent_change", 0) or 0, 1),
+        "min": round(s15.get("MIN") or 0, 1),
+        "minTrend": round((s7.get("MIN") or 0) - (tot.get("MIN") or s15.get("MIN") or 0), 1) if s7 else 0,
+        "games": games,
+        "buzz": text.count(clean(p.name)),
+        "rookie": p.name in cfg["rookies"],
+        "stats": {c: round(s15.get(c) or 0, 2) for c in CATS},
+        "_s": s15,
+    })
+
+print("JOUEURS RETENUS:", len(rows))
+if not rows:
+    print("Aucun joueur utilisable.")
+    sys.exit(1)
+print("EXEMPLE équipe:", rows[0]["team"], "-> matchs:", rows[0]["games"])
+
+def raw(r, c):
+    s = r["_s"]
+    if c in ("FG%", "FT%"):
+        m, a = ("FGM", "FGA") if c == "FG%" else ("FTM", "FTA")
+        if s.get(a):
+            return (s.get(m) or 0) - r["_lg"][c] * s[a]
+        return s.get(c) or 0
+    return s.get(c) or 0
+
+for c in ("FG%", "FT%"):
+    m, a = ("FGM", "FGA") if c == "FG%" else ("FTM", "FTA")
+    tm = sum(r["_s"].get(m) or 0 for r in rows)
+    ta = sum(r["_s"].get(a) or 0 for r in rows)
+    for r in rows:
+        r.setdefault("_lg", {})[c] = tm / ta if ta else 0
+
+for c in CATS:
+    vals = [raw(r, c) for r in rows]
+    mu, sd = st.mean(vals), (st.pstdev(vals) or 1)
+    for r in rows:
+        z = (raw(r, c) - mu) / sd
+        r.setdefault("z", {})[c] = round(-z if c == "TO" else z, 2)
+
+for r in rows:
+    del r["_s"], r["_lg"]
+
+now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+out = {"updated": now, "cats": CATS, "players": rows}
+json.dump(out, open("docs/data.json", "w"), ensure_ascii=False)
+print(len(rows), "joueurs écrits")
