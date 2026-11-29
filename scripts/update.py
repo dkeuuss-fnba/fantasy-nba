@@ -1,4 +1,4 @@
-import json, os, sys, operator, unicodedata, urllib.request, statistics as st, datetime as dt
+import time, json, os, sys, operator, unicodedata, urllib.request, statistics as st, datetime as dt
 from zoneinfo import ZoneInfo
 import feedparser
 from espn_api.basketball import League
@@ -243,7 +243,8 @@ def make_row(p):
         "oppo": ["%s (%s min)" % (x["name"], x["min"]) for x in outs],
         "oppoMin": round(min(sum(x["min"] for x in outs), 60), 1),
         "stats": {c: round(s15.get(c) or 0, 2) for c in CATS},
-        "_s": s15,
+        "vol": {k: round(s15.get(k) or 0, 2) for k in ("FGM", "FGA", "FTM", "FTA")},
+        "_s": s15, "_t": tot,
     }
 
 rows = []
@@ -285,6 +286,14 @@ def apply_z(r):
     for c in CATS:
         z = (raw(r["_s"], c) - MU[c]) / SD[c]
         r["z"][c] = round(-z if c == "TO" else z, 2)
+    t = r.get("_t") or {}
+    if t:
+        sv = 0.0
+        for c in CATS:
+            zz = (raw(t, c) - MU[c]) / SD[c]
+            sv += -zz if c == "TO" else zz
+        r["sv"] = round(sv, 1)
+        r["form"] = round(sum(r["z"].values()) - sv, 1)
 
 for r in rows:
     apply_z(r)
@@ -424,9 +433,13 @@ try:
             me, op = getc(my_st, c), getc(op_st, c)
             if me is None or op is None:
                 continue
+            ve = {}
             if c in PCT:
                 me, op = frac(me), frac(op)
                 km, ka = ("FGM", "FGA") if c == "FG%" else ("FTM", "FTA")
+                if curm[ka] + exm[ka] > 0 and curo[ka] + exo[ka] > 0:
+                    ve = {"meMade": round(me * curm[ka] + exm[km], 2), "meAtt": round(curm[ka] + exm[ka], 2),
+                          "opMade": round(op * curo[ka] + exo[km], 2), "opAtt": round(curo[ka] + exo[ka], 2)}
                 meP = proj_pct(me, curm[ka], exm, km, ka)
                 opP = proj_pct(op, curo[ka], exo, km, ka)
                 if meP is None or opP is None:
@@ -442,7 +455,7 @@ try:
             else:
                 state = "lose_big" if strong else "lose_close"
             nd = 3 if c in PCT else 1
-            mc[c] = {"me": round(me, 3), "opp": round(op, 3), "meP": round(meP, nd), "oppP": round(opP, nd), "state": state}
+            mc[c] = {"me": round(me, 3), "opp": round(op, 3), "meP": round(meP, nd), "oppP": round(opP, nd), "state": state, **ve}
             auto[c] = {"win_big": 0.5, "win_close": 2, "lose_close": 3, "lose_big": 0.5}[state]
         if mc:
             matchup = {"period": mp, "opponent": getattr(opp, "team_name", "Adversaire"),
@@ -504,10 +517,26 @@ except Exception as exc:
 
 for r in rows + roster_rows + [p for t in all_rosters for p in t["players"]]:
     r.pop("_s", None)
+    r.pop("_t", None)
+
+# ---------- Historique des passages du robot (pour comparer plus tard) ----------
+prev_hist = []
+try:
+    prev_hist = json.load(open("docs/data.json")).get("hist", [])
+except Exception:
+    pass
+snap = {"t": int(time.time()),
+        "fa": {r["name"]: [r.get("pr15"), r["owned"]] for r in rows},
+        "out": sorted({r["name"] for r in rows if r["injury"] == "OUT"} |
+                      {r["name"] for t in all_rosters for r in t["players"] if r["injury"] == "OUT"})}
+hist = [x for x in prev_hist if snap["t"] - x["t"] > -1 and 172800 > snap["t"] - x["t"]]
+if not hist or snap["t"] - hist[-1]["t"] > 3300:
+    hist.append(snap)
+print("HISTORIQUE:", len(hist), "instantanés")
 
 now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 out = {"updated": now, "weekEnd": str(this_end), "cats": CATS, "matchup": matchup,
        "pr15Src": pr_src, "roster": roster_rows, "allRosters": all_rosters, "players": rows,
-       "noSalary": no_sal, "leagueStats": league_stats, "upcoming": upcoming, "untouchables": cfg.get("untouchables", []), "salaries": all_sal, "payroll": payroll}
+       "hist": hist, "noSalary": no_sal, "leagueStats": league_stats, "upcoming": upcoming, "untouchables": cfg.get("untouchables", []), "salaries": all_sal, "payroll": payroll}
 json.dump(out, open("docs/data.json", "w"), ensure_ascii=False)
 print(len(rows), "joueurs écrits |", len(roster_rows), "dans mon roster")
