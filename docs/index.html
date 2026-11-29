@@ -90,6 +90,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 <section id="tab-ligue" hidden>
  <div id="lg"></div>
  <div class="card"><h2>Masse salariale</h2><div id="payroll" class="mut"></div></div>
+ <div id="nosal"></div>
  <div class="tw"><table id="salt"></table></div>
  <p class="mut">Compare ces chiffres avec ESPN. Si « Salaire retenu » est faux, une autre colonne est peut-être la bonne : dis-le moi.</p>
 </section>
@@ -219,7 +220,15 @@ function drawTable(avg){const q=$("q").value.toLowerCase();
   [s.toFixed(1),p.pr15??"–",p.min,p.minTrend,p.games??"–",p.gamesNext??"–",p.b2b,p.owned+"%",(p.change>0?"+":"")+p.change,...cats.map(c=>p.stats[c])]
    .forEach((v,i)=>{const c=r.insertCell();c.textContent=v;if(i===0)c.className="sc"})})}
 
-function drawSal(){const t=$("salt");t.textContent="";
+function drawNoSal(){const box=$("nosal");box.textContent="";const N=D.noSalary||[];
+ if(!N.length)return;
+ const c=el("div",undefined,"card");
+ c.append(el("h2","Joueurs sans salaire connu ("+N.length+")"),
+  el("div","ESPN ne donne pas leur prix. Pour les corriger, ajoute dans config.json sur GitHub une ligne du type : \"salary_overrides\": {\"Ja'Kobe Walter\": 9, \"Autre Joueur\": 12},","mut"));
+ const w=el("div");w.style.marginTop="8px";
+ N.slice(0,60).forEach(x=>w.append(el("span",x.player+" ("+x.owner+")","chip")));
+ c.append(w);box.append(c)}
+function drawSal(){const t=$("salt");t.textContent="";drawNoSal();
  if(!D.salaries||!D.salaries.length){$("payroll").textContent="Salaires non disponibles pour cette ligue.";return}
  $("payroll").textContent=Object.entries(D.payroll||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" : "+v).join(" · ");
  const h=t.insertRow();["Joueur","Équipe fantasy","Salaire retenu","Valeur keeper","Prix draft","Enchère waiver","Valeur future"].forEach(x=>h.append(el("th",x)));
