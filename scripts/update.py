@@ -1,3 +1,4 @@
+import operator
 import json, os, sys, unicodedata, urllib.request, statistics as st, datetime as dt
 import feedparser
 from espn_api.basketball import League
@@ -70,4 +71,5 @@ for p in fas:
     tot = get_avg(p, "total")
     if not s15:
         continue
-    if (s15.get("MIN") or 99)
+        if operator.lt(s15.get("MIN") or 99, 8):
+        continue
