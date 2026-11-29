@@ -30,7 +30,7 @@ th:first-child,td:first-child{text-align:left}
 
 <div class="panel"><h2>Suggestions d'ajout / drop</h2><div id="sug" class="mut">Chargement…</div>
 <label class="mut"><input type="checkbox" id="core" checked> Protéger mes meilleurs joueurs (ne proposer de lâcher que mes 4 plus faibles, jamais mes 3 plus gros salaires)</label><br><label class="mut"><input type="checkbox" id="prot" checked> Ne pas proposer de lâcher mes joueurs blessés (OUT)</label></div>
-<div class="panel" id="salp" style="display:none"><h2>Salaires de la ligue</h2><div class="mut" id="payroll"></div><div class="tablewrap"><table id="salt"></table></div></div>
+<div class="panel" id="salp" style="display:none"><h2>Salaires de la ligue (compare avec ESPN : si « Salaire retenu » ne correspond pas, dis-moi quelle colonne est la bonne)</h2><div class="mut" id="payroll"></div><div class="tablewrap"><table id="salt"></table></div></div>
 
 <div class="panel"><h2>Opportunités : titulaires blessés, remplaçants à saisir</h2><div id="opp" class="mut"></div></div>
 
@@ -129,8 +129,8 @@ function drawSal(){const box=$("salp");
  box.style.display="block";
  $("payroll").textContent="Masse salariale par équipe : "+Object.entries(D.payroll||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" "+v).join(" | ");
  const t=$("salt");t.textContent="";
- const h=t.insertRow();["Joueur","Équipe fantasy","Salaire"].forEach(x=>h.append(el("th",x)));
- D.salaries.forEach(x=>{const r=t.insertRow();r.insertCell().textContent=x.player;r.insertCell().textContent=x.owner;r.insertCell().textContent=x.salary})}
+ const h=t.insertRow();["Joueur","Équipe fantasy","Salaire retenu","Valeur keeper","Prix draft","Valeur future"].forEach(x=>h.append(el("th",x)));
+ D.salaries.forEach(x=>{const r=t.insertRow();r.insertCell().textContent=x.player;r.insertCell().textContent=x.owner;[x.salary,x.keeper,x.bid,x.future].forEach(v=>r.insertCell().textContent=(v===null||v===undefined)?"–":v)})}
 function draw(){if(!D)return;
  drawSal();
  drawMu();
