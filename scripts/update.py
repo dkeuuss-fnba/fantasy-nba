@@ -1,4 +1,5 @@
 import json, os, sys, operator, unicodedata, urllib.request, statistics as st, datetime as dt
+from zoneinfo import ZoneInfo
 import feedparser
 from espn_api.basketball import League
 
@@ -35,30 +36,41 @@ for url in FEEDS:
     except Exception as ex:
         print("FLUX ignoré:", url, ex)
 
-# --- Nombre de matchs par équipe sur les 7 prochains jours ---
+# --- Matchs par équipe : reste de la semaine fantasy (lundi-dimanche) et semaine suivante ---
 ALIAS = {"GSW": "GS", "NYK": "NY", "SAS": "SA", "NOP": "NO", "UTA": "UTAH", "WAS": "WSH", "PHO": "PHX"}
 def norm(t):
     t = (t or "").upper()
     return ALIAS.get(t, t)
 
-team_games = {}
+today = dt.datetime.now(ZoneInfo("America/New_York")).date()
+monday = today - dt.timedelta(days=today.weekday())
+this_end = monday + dt.timedelta(days=6)
+next_end = monday + dt.timedelta(days=13)
+print("AUJOURD'HUI (ET):", today, "| fin de semaine fantasy:", this_end, "| fin semaine suivante:", next_end)
+
+g_now, g_next = {}, {}
 nb_matchs = 0
-for i in range(7):
-    d = dt.date.today() + dt.timedelta(days=i)
+for i in range((next_end - today).days + 1):
+    d = today + dt.timedelta(days=i)
     try:
         url = ("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
                f"?dates={d:%Y%m%d}")
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         data = json.load(urllib.request.urlopen(req, timeout=30))
         for ev in data.get("events", []):
+            state = ((ev.get("status") or {}).get("type") or {}).get("state")
+            if d == today and state != "pre":
+                continue  # match déjà commencé ou terminé aujourd'hui
             nb_matchs += 1
+            bucket = g_next if d > this_end else g_now
             for comp in ev.get("competitions", []):
                 for c in comp.get("competitors", []):
                     ab = norm(c["team"]["abbreviation"])
-                    team_games[ab] = team_games.get(ab, 0) + 1
+                    bucket[ab] = bucket.get(ab, 0) + 1
     except Exception as ex:
         print("Calendrier indisponible pour", d, ":", ex)
-print("CALENDRIER:", nb_matchs, "matchs,", len(team_games), "équipes:", sorted(team_games))
+print("CALENDRIER:", nb_matchs, "matchs | équipes sem. en cours:", len(g_now), "| sem. prochaine:", len(g_next))
+have_cal = nb_matchs > 0
 
 fas = lg.free_agents(size=cfg["pool_size"])
 print("JOUEURS LIBRES RECUS:", len(fas))
@@ -70,7 +82,6 @@ for p in fas:
     tot = get_avg(p, "total")
     if not s15 or operator.lt(s15.get("MIN") or 99, 8): continue
     team = getattr(p, "proTeam", "")
-    games = team_games.get(norm(team)) if team_games else None
     rows.append({
         "name": p.name, "team": team, "pos": getattr(p, "position", ""),
         "injury": getattr(p, "injuryStatus", ""),
@@ -78,7 +89,8 @@ for p in fas:
         "change": round(getattr(p, "percent_change", 0) or 0, 1),
         "min": round(s15.get("MIN") or 0, 1),
         "minTrend": round((s7.get("MIN") or 0) - (tot.get("MIN") or s15.get("MIN") or 0), 1) if s7 else 0,
-        "games": games,
+        "games": g_now.get(norm(team), 0) if have_cal else None,
+        "gamesNext": g_next.get(norm(team), 0) if have_cal else None,
         "buzz": text.count(clean(p.name)),
         "rookie": p.name in cfg["rookies"],
         "stats": {c: round(s15.get(c) or 0, 2) for c in CATS},
@@ -89,7 +101,7 @@ print("JOUEURS RETENUS:", len(rows))
 if not rows:
     print("Aucun joueur utilisable.")
     sys.exit(1)
-print("EXEMPLE équipe:", rows[0]["team"], "-> matchs:", rows[0]["games"])
+print("EXEMPLE:", rows[0]["name"], rows[0]["team"], "-> reste semaine:", rows[0]["games"], "| semaine prochaine:", rows[0]["gamesNext"])
 
 def raw(r, c):
     s = r["_s"]
@@ -118,6 +130,6 @@ for r in rows:
     del r["_s"], r["_lg"]
 
 now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-out = {"updated": now, "cats": CATS, "players": rows}
+out = {"updated": now, "weekEnd": str(this_end), "cats": CATS, "players": rows}
 json.dump(out, open("docs/data.json", "w"), ensure_ascii=False)
 print(len(rows), "joueurs écrits")
