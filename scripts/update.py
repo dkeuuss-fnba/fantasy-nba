@@ -34,10 +34,10 @@ for p in lg.free_agents(size=cfg["pool_size"]):
                     if 0 <= (g["date"].date() - today).days < 7)
     except Exception:
         pass
-    rows.append({
-        "name": p.name, "team": p.proTeam, "pos": "/".join(p.eligibleSlots[:0]) or p.position,
-        "injury": p.injuryStatus, "owned": round(p.percent_owned or 0, 1),
-        "change": round(p.percent_change or 0, 1),
+        rows.append({
+        "name": p.name, "team": getattr(p, "proTeam", ""), "pos": getattr(p, "position", ""),
+        "injury": getattr(p, "injuryStatus", ""), "owned": round(getattr(p, "percent_owned", 0) or 0, 1),
+        "change": round(getattr(p, "percent_change", 0) or 0, 1),
         "min": round(s15.get("MIN") or 0, 1),
         "minTrend": round((s7.get("MIN") or 0) - (tot.get("MIN") or s15.get("MIN") or 0), 1),
         "games": games,
