@@ -359,12 +359,61 @@ try:
 except Exception as ex:
     print("Matchup indisponible:", ex)
 
+# ---------- Classement par catégorie de toutes les équipes + prochains matchups ----------
+league_stats, upcoming = None, []
+try:
+    cur = lg.currentMatchupPeriod
+    periods = list(range(1, cur)) or [cur]
+    sums, names = {}, {}
+    for per in periods:
+        for b in lg.box_scores(matchup_period=per):
+            for team, stt in ((b.home_team, b.home_stats), (b.away_team, b.away_stats)):
+                if not team or not stt:
+                    continue
+                names[team.team_id] = team.team_name
+                for c in CATS:
+                    v = getc(stt, c)
+                    if v is None:
+                        continue
+                    if c in PCT:
+                        v = frac(v)
+                    sums.setdefault(team.team_id, {}).setdefault(c, []).append(v)
+    avgs = {tid: {c: st.mean(vs) for c, vs in d.items()} for tid, d in sums.items()}
+    ranks = {tid: {} for tid in avgs}
+    for c in CATS:
+        order = sorted(avgs, key=lambda t: avgs[t].get(c, 0), reverse=(c != "TO"))
+        for i, tid in enumerate(order):
+            ranks[tid][c] = i + 1
+    league_stats = {"n": len(avgs), "weeks": len(periods), "me": TID,
+                    "teams": [{"id": tid, "name": names.get(tid, str(tid)),
+                               "avg": {c: round(v, 3) for c, v in avgs[tid].items()}, "rank": ranks[tid]}
+                              for tid in avgs]}
+    print("CLASSEMENT: équipes", len(avgs), "| semaines", len(periods))
+    if my_team_obj is not None and TID in avgs:
+        opps = list(getattr(my_team_obj, "schedule", []))
+        for idx in range(cur, min(len(opps), cur + 4)):
+            ot = opps[idx]
+            if ot is None or getattr(ot, "team_id", None) not in avgs:
+                continue
+            mc2, wins = {}, 0
+            for c in CATS:
+                me_v, op_v = avgs[TID].get(c), avgs[ot.team_id].get(c)
+                if me_v is None or op_v is None:
+                    continue
+                win = (me_v > op_v) if c != "TO" else (op_v > me_v)
+                wins += 1 if win else 0
+                mc2[c] = {"me": round(me_v, 3), "opp": round(op_v, 3), "win": win}
+            upcoming.append({"period": idx + 1, "opponent": names.get(ot.team_id, "?"), "wins": wins, "cats": mc2})
+        print("PROCHAINS MATCHUPS:", len(upcoming))
+except Exception as exc:
+    print("Classement indisponible:", exc)
+
 for r in rows + roster_rows:
     del r["_s"]
 
 now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 out = {"updated": now, "weekEnd": str(this_end), "cats": CATS, "matchup": matchup,
        "roster": roster_rows, "players": rows,
-       "untouchables": cfg.get("untouchables", []), "salaries": all_sal, "payroll": payroll}
+       "leagueStats": league_stats, "upcoming": upcoming, "untouchables": cfg.get("untouchables", []), "salaries": all_sal, "payroll": payroll}
 json.dump(out, open("docs/data.json", "w"), ensure_ascii=False)
 print(len(rows), "joueurs écrits |", len(roster_rows), "dans mon roster")
