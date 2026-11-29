@@ -57,6 +57,8 @@ th.srt{cursor:pointer;user-select:none}th.srt:hover{color:#fff}th.on{color:#fff;
 summary{cursor:pointer;padding:2px 0;font-family:var(--cond);font-size:18px;font-weight:700;text-transform:uppercase}details[open] summary{margin-bottom:8px}
 label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 .sug{border-bottom:1px solid var(--ln);padding:7px 0;font-size:14px}.sug:last-child{border:0}
+.pl td,.pl th{text-align:center;padding:5px 4px}.pl td:first-child,.pl th:first-child{text-align:left;padding:5px 7px}
+.pl .wk{border-left:3px solid var(--red)}.pl .g{color:var(--ok);font-weight:800}.pl td.free{background:var(--ams)!important;color:var(--am);font-weight:700}.pl td.ben{background:var(--acs)!important;color:var(--ac);font-weight:700}.pl tr.off td{opacity:.45}
 .empty{padding:18px;text-align:center;color:var(--mut)}
 @media(max-width:640px){nav button{font-size:16px;padding:10px 12px}.wm{font-size:22px}}
 </style></head><body>
@@ -67,9 +69,10 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 <nav id="nav"></nav>
 <main id="main">
 <section id="tab-matchup" hidden>
- <div class="subnav"><button class="on" data-pane="p-mu">Vue d'ensemble</button><button data-pane="p-catch">Rattraper</button></div>
+ <div class="subnav"><button class="on" data-pane="p-mu">Vue d'ensemble</button><button data-pane="p-catch">Rattraper</button><button data-pane="p-plan">Planning</button></div>
  <div class="pane" id="p-mu"><div id="mu"></div></div>
  <div class="pane" id="p-catch" hidden><div id="catch"></div></div>
+ <div class="pane" id="p-plan" hidden><div id="plan"></div></div>
 </section>
 <section id="tab-waivers" hidden>
  <div class="subnav"><button class="on" data-pane="p-wtab">Joueurs libres</button><button data-pane="p-wadv">Conseils</button></div>
@@ -380,10 +383,39 @@ function drawForm(){const box=$("form");box.textContent="";
  mk("À acheter : sous leur niveau","Bons joueurs de saison chez les autres équipes, en creux sur 15 jours. Leur manager les valorise peut-être moins.",
   buy.map(o=>o.p.name+" ("+o.p.team+", "+o.t.name+") : forme "+o.p.form+" · niveau saison "+o.p.sv+(o.p.salary?" · salaire "+o.p.salary:"")));
  box.append(el("div","Forme = valeur sur 15 jours moins valeur sur la saison (en écarts-types, 9 catégories, stats par match).","mut"))}
+function drawPlan(avg){const box=$("plan");box.textContent="";
+ if(!D.roster||!D.roster.length||!D.today){box.append(el("div","Planning indisponible : roster ou calendrier non lus.","card empty"));return}
+ const FR=["dim","lun","mar","mer","jeu","ven","sam"],days=[];
+ let t0=Date.parse(D.today+"T00:00:00Z");const tEnd=Date.parse(D.nextEnd+"T00:00:00Z");
+ for(let t=t0;tEnd>=t;t+=864e5){const iso=new Date(t).toISOString().slice(0,10);days.push({iso,l:FR[new Date(t).getUTCDay()],n:+iso.slice(8)})}
+ const live=D.roster.filter(p=>p.slot!=="IR"),slots=live.filter(p=>p.slot!=="BE").length;
+ const playing=iso=>live.filter(p=>p.injury!=="OUT"&&(p.dates||[]).includes(iso)).length;
+ const card=el("div",undefined,"card");
+ card.append(el("h2","Planning jour par jour"),el("div","Tes joueurs (hors IR) jour par jour jusqu'à la fin de la semaine prochaine. Tu as "+slots+" places actives : les jours où moins de "+slots+" joueurs jouent, des places restent vides (à combler avec un joueur libre) ; au-delà, des joueurs restent sur le banc. Positions non vérifiées.","mut"));
+ const tw=el("div",undefined,"tw"),t=el("table");t.className="pl";
+ const mk=(r,v,cls)=>{const c=r.insertCell();c.textContent=v;if(cls)c.className=cls;return c};
+ const hd=t.insertRow();hd.append(el("th","Joueur"));
+ days.forEach(d=>{const th=el("th",d.l+" "+d.n);if(d.iso>D.weekEnd&&days.find(x=>x.iso>D.weekEnd).iso===d.iso)th.className="wk";hd.append(th)});hd.append(el("th","B2B"));
+ const nxt=days.find(x=>x.iso>D.weekEnd);
+ live.slice().sort((a,b)=>(a.slot==="BE")-(b.slot==="BE")).forEach(p=>{const r=t.insertRow();if(p.injury==="OUT")r.className="off";
+  const n=r.insertCell();n.textContent=p.name+" ("+p.team+")";n.append(el("span",p.injury==="OUT"?"OUT":p.slot,"chip "+(p.injury==="OUT"?"ko":"")));n.lastChild.style.marginLeft="6px";
+  days.forEach(d=>{const has=(p.dates||[]).includes(d.iso);const c=mk(r,has?"●":"",has?"g":"");if(nxt&&nxt.iso===d.iso)c.classList.add("wk")});
+  mk(r,p.b2b||0)});
+ const rows=[["Joueurs qui jouent",i=>playing(i),null],["Places vides",i=>Math.max(0,slots-playing(i)),"free"],["Joueurs sur le banc",i=>Math.max(0,playing(i)-slots),"ben"]];
+ rows.forEach(([lab,f,cls])=>{const r=t.insertRow();const c0=r.insertCell();c0.textContent=lab;c0.style.fontWeight="700";
+  days.forEach(d=>{const v=f(d.iso);const c=mk(r,v,v>0&&cls?cls:"");if(nxt&&nxt.iso===d.iso)c.classList.add("wk")});r.insertCell()});
+ tw.append(t);card.append(tw);box.append(card);
+ const gaps=days.filter(d=>slots>playing(d.iso)).slice(0,4);
+ const c2=el("div",undefined,"card");c2.append(el("h2","Combler les places vides"),el("div","Meilleurs joueurs libres qui jouent ces jours-là (selon ton score de waivers).","mut"));
+ if(!gaps.length)c2.append(el("div","Aucune place vide sur la période : tout ton roster est utilisé.","mut"));
+ gaps.forEach(d=>{const L=D.players.filter(p=>p.injury!=="OUT"&&(p.dates||[]).includes(d.iso)).map(p=>({p,s:scoreFA(p,avg)})).sort((a,b)=>b.s-a.s).slice(0,4);
+  const r=el("div",undefined,"sug");r.append(el("b",d.l+" "+d.n+" : "+(slots-playing(d.iso))+" place(s) vide(s)  "));
+  L.forEach(x=>r.append(el("span",x.p.name+" ("+x.p.team+")","chip")));c2.append(r)});
+ box.append(c2)}
 function draw(){if(!D)return;
  drawLg();
  document.querySelectorAll("#sliders input").forEach(i=>i.disabled=!!(S.auto&&D.matchup));
  const vals=D.players.map(g).filter(v=>v!==null);
  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
- drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal();drawTrades();drawCatch(avg);drawForm()}
+ drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal();drawTrades();drawCatch(avg);drawForm();drawPlan(avg)}
 </script></body></html>
