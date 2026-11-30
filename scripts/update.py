@@ -81,16 +81,38 @@ print("CALENDRIER: matchs à venir:", nb_matchs, "| équipes:", len(sched))
 # ---------- Rookies automatiques ----------
 rookie_names = set(clean(n) for n in cfg["rookies"])
 auto_rk = 0
+nba_teams = []
 for tid in range(1, 31):
     try:
         data = http_json(f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{tid}/roster")
+        tm = data.get("team") or {}
+        pls = []
+        raw_ath = []
         for a in data.get("athletes", []):
-            if isinstance(a, dict) and (a.get("experience") or {}).get("years") == 0:
+            if isinstance(a, dict) and isinstance(a.get("items"), list):
+                raw_ath.extend(a["items"])
+            else:
+                raw_ath.append(a)
+        for a in raw_ath:
+            if not isinstance(a, dict):
+                continue
+            exp = (a.get("experience") or {}).get("years")
+            if exp == 0:
                 rookie_names.add(clean(a.get("fullName", "")))
                 auto_rk += 1
+            pos = a.get("position")
+            pls.append({"name": a.get("fullName", ""), "pos": (pos.get("abbreviation") if isinstance(pos, dict) else pos) or "",
+                        "jersey": a.get("jersey", ""), "exp": exp, "id": a.get("id")})
+        co = data.get("coach") or []
+        coach = ""
+        if co and isinstance(co[0], dict):
+            coach = ((co[0].get("firstName") or "") + " " + (co[0].get("lastName") or "")).strip()
+        nba_teams.append({"abbr": tm.get("abbreviation") or str(tid), "name": tm.get("displayName") or ("Équipe " + str(tid)),
+                          "coach": coach, "players": [p for p in pls if p["name"]]})
     except Exception:
         pass
 print("ROOKIES détectés automatiquement:", auto_rk)
+print("CATALOGUE NBA:", len(nba_teams), "équipes,", sum(len(t["players"]) for t in nba_teams), "joueurs,", sum(1 for t in nba_teams if t["coach"]), "entraîneurs")
 
 # ---------- Vrai % de détention et tendance ----------
 own = {}
@@ -555,6 +577,6 @@ print("HISTORIQUE:", len(hist), "instantanés")
 now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 out = {"updated": now, "weekEnd": str(this_end), "today": str(today), "nextEnd": str(next_end), "cats": CATS, "matchup": matchup,
        "pr15Src": pr_src, "roster": roster_rows, "allRosters": all_rosters, "players": rows,
-       "hist": hist, "noSalary": no_sal, "leagueStats": league_stats, "upcoming": upcoming, "untouchables": cfg.get("untouchables", []), "salaries": all_sal, "payroll": payroll}
+       "hist": hist, "nba": nba_teams, "noSalary": no_sal, "leagueStats": league_stats, "upcoming": upcoming, "untouchables": cfg.get("untouchables", []), "salaries": all_sal, "payroll": payroll}
 json.dump(out, open("docs/data.json", "w"), ensure_ascii=False)
 print(len(rows), "joueurs écrits |", len(roster_rows), "dans mon roster")
