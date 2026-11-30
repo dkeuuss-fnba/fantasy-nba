@@ -236,6 +236,7 @@ def make_row(p, with_dates=True):
         "gamesNext": len(nxt_d) if have_cal else None,
         "days": " ".join(DAYS[d.weekday()] for d in now_d),
         "daysNext": " ".join(DAYS[d.weekday()] for d in nxt_d),
+        "played": played.get(ab, 0) if have_cal else 0,
         "dates": [d.isoformat() for d in sch] if with_dates else None,
         "b2b": sum(1 for a, b in zip(sch, sch[1:]) if (b - a).days == 1),
         "buzz": text.count(clean(p.name)),
@@ -429,6 +430,22 @@ try:
         pm, gm, exm, curm = team_proj(my_team)
         po, go, exo, curo = team_proj(opp)
         print("MATCHS RESTANTS: moi", gm, "| adversaire", go)
+        wk = {}
+        try:
+            lineup = b.home_lineup if mine_home else b.away_lineup
+            for bp in lineup:
+                pb = getattr(bp, "points_breakdown", None) or getattr(bp, "stats", None) or {}
+                vals = {c: getc(pb, c) for c in CATS if c not in PCT}
+                if any(v is not None for v in vals.values()):
+                    wk[clean(bp.name)] = {c: v for c, v in vals.items() if v is not None}
+            print("LINEUP: stats de la semaine lues pour", len(wk), "joueurs | exemple:", list(wk.items())[:1])
+            if not wk and lineup:
+                print("LINEUP: attributs d'un joueur:", [a for a in dir(lineup[0]) if not a.startswith("_")][:25])
+        except Exception as exc2:
+            print("Lineup indisponible:", exc2)
+        for r in roster_rows:
+            if clean(r["name"]) in wk:
+                r["wk"] = wk[clean(r["name"])]
         mc, auto = {}, {}
         for c in CATS:
             me, op = getc(my_st, c), getc(op_st, c)
