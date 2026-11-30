@@ -76,6 +76,33 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 .meter{position:relative;height:30px;border-radius:6px;background:linear-gradient(90deg,#c01821 0 30%,#f2b04a 30% 40%,#16794a 40% 60%,#f2b04a 60% 70%,#c01821 70%);margin:14px 0}
 .mk{position:absolute;top:-4px;width:6px;height:38px;background:#fff;border:2px solid #111;border-radius:3px;margin-left:-5px}
 .big{font:800 40px/1 var(--cond)}
+.pc.my{background:linear-gradient(135deg,#ff6ec7,#ffd56e,#6eff9d,#6ec7ff,#b36eff)}
+.pc.miss{filter:grayscale(1) brightness(.3)}.pc.t3{box-shadow:0 0 18px 4px rgba(255,157,60,.7)}.pc.t4{box-shadow:0 0 24px 6px rgba(179,110,255,.85)}
+.pc.flip{animation:flip .4s}@keyframes flip{from{transform:rotateY(90deg)}to{transform:rotateY(0)}}
+.pc.back.clk:hover{outline:3px solid var(--red)}.qty{font:700 12px system-ui;background:#111;color:#fff;border-radius:99px;padding:1px 7px;margin-top:4px;display:inline-block}
+.btn:disabled{opacity:.4;cursor:default}.pbar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:6px 0}.pbar i{display:block;height:100%;background:var(--red)}
+.cd{position:relative;width:168px;border-radius:15px;padding:4px;background:var(--frame);box-shadow:0 4px 12px rgba(0,0,0,.35);color:#111;text-align:left}
+.cd .in{position:relative;border-radius:11px;padding:8px;background:var(--bg2);overflow:hidden;min-height:250px}
+.cd .top{display:flex;justify-content:space-between;align-items:flex-start}.cd .ov{font:800 34px/1 var(--cond)}
+.cd .pos{font:700 11px/1.25 system-ui;text-align:right;text-transform:uppercase}
+.cd .ph{position:relative;height:112px;margin:0 -8px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(circle at 50% 85%,var(--glow),transparent 70%)}
+.cd .ph img{height:112px;max-width:100%;object-fit:contain;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45))}.cd .ph img.sil{filter:brightness(0) opacity(.55)}
+.cd .emo{font-size:62px;line-height:112px;font-family:var(--cond);font-weight:800}
+.cd .nm{font:800 18px/1.1 var(--cond);text-transform:uppercase;text-align:center;padding:4px 2px;margin:0 -8px;background:var(--band);color:var(--bandc)}
+.cd .st{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 2px;font-size:9px;font-weight:700;text-align:center;margin-top:5px;text-transform:uppercase}.cd .st b{display:block;font-size:13px}
+.cd .tl{font:700 10px system-ui;letter-spacing:.12em;text-transform:uppercase;text-align:center;margin-top:5px;opacity:.85}
+.cd.br{--frame:linear-gradient(145deg,#d7a273,#7d4b22);--bg2:linear-gradient(#ecceac,#c58d58);--glow:rgba(255,255,255,.5);--band:#5a3615;--bandc:#fff}
+.cd.si{--frame:linear-gradient(145deg,#f7f9fc,#8794a4);--bg2:linear-gradient(#f1f4f8,#b2bdca);--glow:rgba(255,255,255,.85);--band:#47515e;--bandc:#fff}
+.cd.go{--frame:linear-gradient(145deg,#fff3b0,#c08a14);--bg2:linear-gradient(#fff3bd,#e0b13a);--glow:rgba(255,255,255,.75);--band:#6b4b05;--bandc:#fff3bf}.cd.go .in{box-shadow:inset 0 0 0 2px rgba(150,100,0,.35)}
+.cd.lg{--frame:linear-gradient(145deg,#ffd27a,#ff4d12);--bg2:radial-gradient(circle at 50% 30%,#ffd98a,#ff8a3d 55%,#c8300d);--glow:rgba(255,240,180,.9);--band:#4a0f00;--bandc:#ffe6a8;box-shadow:0 0 18px 4px rgba(255,120,40,.7)}
+.cd.lg .ph{background:repeating-conic-gradient(from 0deg at 50% 100%,rgba(255,255,255,.22) 0 7deg,transparent 7deg 14deg)}
+.cd.my{--bg2:linear-gradient(135deg,#1b1038,#3b1d7a 50%,#12325e);--glow:rgba(190,150,255,.8);--band:linear-gradient(90deg,#ff6ec7,#ffd56e,#6eff9d,#6ec7ff);--bandc:#111;background:linear-gradient(115deg,#ff6ec7,#ffd56e,#6eff9d,#6ec7ff,#b36eff,#ff6ec7);background-size:300% 300%;animation:holo 5s linear infinite;box-shadow:0 0 24px 6px rgba(179,110,255,.85)}
+.cd.my .in{color:#fff}.cd.my .ph{background:repeating-conic-gradient(from 0deg at 50% 100%,rgba(255,255,255,.16) 0 6deg,transparent 6deg 12deg),radial-gradient(circle at 50% 85%,var(--glow),transparent 70%)}
+.cd.lg .in::after,.cd.my .in::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.38) 50%,transparent 60%);background-size:250% 100%;animation:shine 3.2s infinite}
+@keyframes holo{0%{background-position:0 50%}100%{background-position:300% 50%}}@keyframes shine{0%{background-position:200% 0}100%{background-position:-100% 0}}
+.cd.miss{filter:grayscale(1) brightness(.35);box-shadow:none;animation:none}.cd.flip{animation:flip .4s}
+.cd.bk{background:repeating-linear-gradient(45deg,#1b2433,#1b2433 8px,#243049 8px,#243049 16px);color:#fff;display:grid;place-items:center;min-height:262px;font:800 34px var(--cond)}
+.cd.bk.clk{cursor:pointer}.cd.bk.clk:hover{outline:3px solid var(--red)}.cd.bk.g3{box-shadow:0 0 16px 4px rgba(255,157,60,.8)}.cd.bk.g4{box-shadow:0 0 22px 6px rgba(179,110,255,.9)}
 </style></head><body>
 <header class="top">
  <div class="brand"><span class="mark">W</span><div><div class="wm">WAIVERS NBA</div><div class="sub9">9 catégories · salary cap</div></div></div>
@@ -152,12 +179,18 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
  <div class="pane" id="p-duel" hidden><div id="duel"></div></div>
  <div class="pane" id="p-ft" hidden><div id="ft"></div></div>
 </section>
+<section id="tab-panini" hidden>
+ <div class="subnav"><button class="on" data-pane="p-open">Ouvrir un paquet</button><button data-pane="p-album">Mon album</button><button data-pane="p-rates">Taux de drop</button></div>
+ <div class="pane" id="p-open"><div id="popen"></div></div>
+ <div class="pane" id="p-album" hidden><div id="palbum"></div></div>
+ <div class="pane" id="p-rates" hidden><div id="prates"></div></div>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const cats=["FG%","FT%","3PM","REB","AST","STL","BLK","TO","PTS"];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const TABS=[["matchup","Mon matchup"],["waivers","Waivers"],["trades","Trades"],["ligue","Ligue"],["stade","Mon Stade"]];
+const TABS=[["matchup","Mon matchup"],["waivers","Waivers"],["trades","Trades"],["ligue","Ligue"],["stade","Mon Stade"],["panini","Mon petit panini"]];
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
 let D=null,S={per:"both",salTol:0,prw:1,auto:true,prot:true,core:true,rk:false,hi:true,W:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem("fantasy_s2"))||{})}catch(e){}
@@ -513,8 +546,8 @@ function drawStade(){const box=$("stade");box.textContent="";const R=(D.roster||
  const S5=R.slice().sort((a,b)=>ovr(b)-ovr(a)),five=S5.slice(0,5),bench=S5.slice(5);
  const team=Math.round(five.reduce((a,p)=>a+ovr(p),0)/five.length);
  const ct=el("div",undefined,"court");ct.append(el("h2",name),el("div","Puissance d'équipe (cinq majeur) : "+team+" · cartes calculées à partir des stats sur 15 jours : plus un joueur est fort dans les 9 catégories, plus sa carte est rare."));
- const hand=el("div",undefined,"hand");hand.style.marginTop="14px";five.forEach(p=>hand.append(pcard(p)));ct.append(hand);box.append(ct);
- if(bench.length){const c=el("div",undefined,"card");c.append(el("h2","Banc"));const b=el("div",undefined,"hand");bench.forEach(p=>b.append(pcard(p)));c.append(b);box.append(c)}}
+ buildImg();const hand=el("div",undefined,"hand");hand.style.marginTop="14px";five.forEach(p=>hand.append(ccard(toCard(p))));ct.append(hand);box.append(ct);
+ if(bench.length){const c=el("div",undefined,"card");c.append(el("h2","Banc"));const b=el("div",undefined,"hand");bench.forEach(p=>b.append(ccard(toCard(p))));c.append(b);box.append(c)}}
 let G=null;
 function oppPool(){const L=[];(D.allRosters||[]).forEach(t=>{if(!D.leagueStats||t.id!==D.leagueStats.me)t.players.forEach(p=>{if(p.stats)L.push(p)})});return L.length?L:D.players}
 function newDuel(){const R=(D.roster||[]).filter(p=>p.slot!=="IR"&&p.stats);if(3>R.length)return;
@@ -528,8 +561,9 @@ function drawDuel(){const box=$("duel");box.textContent="";
  if(!G){const c=el("div",undefined,"card");c.append(el("h2","Duel de cartes"),el("div","Tu reçois 3 de tes joueurs, l'adversaire 3 joueurs de la ligue de niveau proche. À chaque manche, joue une carte et choisis une catégorie : la meilleure valeur gagne (pour TO, la plus basse). Trois manches, le meilleur total l'emporte.","mut"));
   const b=el("button","Lancer un duel","btn");b.style.marginTop="10px";b.onclick=newDuel;c.append(b);box.append(c);return}
  const round=G.used.length,done=round>=3,top=el("div",undefined,"card");
+ if(done&&!G.paid){G.paid=1;if(G.sc[0]>G.sc[1]){givePack();G.won=1}}
  top.append(el("h2",done?"Fin du duel":"Manche "+(round+1)+" sur 3"),el("div","Toi "+G.sc[0]+" – "+G.sc[1]+" Adversaire","big"));
- if(done){top.append(el("div",G.sc[0]>G.sc[1]?"Victoire ! Tes joueurs l'emportent.":G.sc[0]<G.sc[1]?"Défaite cette fois. Rejoue pour prendre ta revanche.":"Égalité parfaite.","mut"));
+ if(done){top.append(el("div",G.sc[0]>G.sc[1]?"Victoire ! Tes joueurs l'emportent."+(G.won?" +1 paquet gagné dans Mon petit panini !":""):G.sc[0]<G.sc[1]?"Défaite cette fois. Rejoue pour prendre ta revanche.":"Égalité parfaite.","mut"));
   const b=el("button","Rejouer","btn");b.style.marginTop="10px";b.onclick=newDuel;top.append(b)}
  box.append(top);
  if(!done){const c=el("div",undefined,"card");c.append(el("h3","Ta main : clique sur une carte"));const h=el("div",undefined,"hand");h.style.marginTop="8px";
@@ -545,22 +579,97 @@ function loopFT(){cancelAnimationFrame(raf);const step=t=>{const m=$("ftm");if(!
  m.style.left=(F.pos*100)+"%";raf=requestAnimationFrame(step)};F.last=0;raf=requestAnimationFrame(step)}
 function shootFT(){if(!F||F.shots>=10)return;const q=1-Math.min(1,Math.abs(F.pos-0.5)/0.5),b=F.p.stats["FT%"]||0.75,pr=clamp(b*(0.5+0.5*q)+0.35*q*(1-b),0.05,0.98),ok=Math.random()<pr;
  F.shots++;if(ok){F.made++;F.streak++;F.best=Math.max(F.best,F.streak)}else F.streak=0;
+ if(F.shots===10&&F.made>=8&&!F.paid){F.paid=1;givePack()}
  F.msg=(ok?"Dans le panier !":"Raté.")+" Précision du timing "+Math.round(q*100)+"%, chance de réussite "+Math.round(pr*100)+"%.";drawFT();if(F.shots<10)loopFT()}
 function drawFT(){const box=$("ft");box.textContent="";const R=(D.roster||[]).filter(p=>p.slot!=="IR"&&p.stats);
  if(!R.length){box.append(el("div","Roster indisponible.","card empty"));return}
  const c=el("div",undefined,"card");c.append(el("h2","Concours de lancers francs"));
  if(!F||F.shots>=10){
-  if(F){c.append(el("div",F.made+" / 10","big"),el("div","Meilleure série : "+F.best+". "+F.p.name+" tire à "+Math.round((F.p.stats["FT%"]||0)*100)+"% en vrai : "+(F.made>=Math.round((F.p.stats["FT%"]||0)*10)?"tu fais mieux que lui !":"il fait mieux que toi.") ,"mut"))}
+  if(F){c.append(el("div",F.made+" / 10","big"),F.paid?el("div","+1 paquet gagné dans Mon petit panini !","chip ok"):el("span"),el("div","Meilleure série : "+F.best+". "+F.p.name+" tire à "+Math.round((F.p.stats["FT%"]||0)*100)+"% en vrai : "+(F.made>=Math.round((F.p.stats["FT%"]||0)*10)?"tu fais mieux que lui !":"il fait mieux que toi.") ,"mut"))}
   c.append(el("div","10 tirs. Le curseur va et vient : tire quand il est dans la zone verte. Ton timing compte, mais le vrai FT% du joueur décide aussi : un bon tireur pardonne plus.","mut"));
   const s=document.createElement("select");s.id="ftsel";s.style.margin="10px 8px 0 0";R.slice().sort((a,b)=>(b.stats["FT%"]||0)-(a.stats["FT%"]||0)).forEach(p=>{const o=document.createElement("option");o.value=p.name;o.textContent=p.name+" · FT% "+Math.round((p.stats["FT%"]||0)*100);s.append(o)});
   const b=el("button",F?"Rejouer":"Commencer","btn");b.onclick=()=>newFT(s.value);c.append(s,b);box.append(c);return}
  c.append(el("div",F.p.name+" · tir "+(F.shots+1)+" sur 10 · "+F.made+" réussi(s) · série "+F.streak,"big"));
  const mt=el("div",undefined,"meter"),mk=el("div",undefined,"mk");mk.id="ftm";mk.style.left=(F.pos*100)+"%";mt.append(mk);c.append(mt);
  const b=el("button","Tirer","btn");b.onclick=shootFT;c.append(b,el("div",F.msg,"mut"));box.append(c)}
+const cln=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/’/g,"'").trim();
+const TIERS=[["Commun","br"],["Rare","si"],["Épique","go"],["Légendaire","lg"],["Mythique","my"]],W4=[60,27,9.5,3,0.5],W5=[0,60,28,10,2];
+const ARENA={ATL:["State Farm Arena","Atlanta"],BOS:["TD Garden","Boston"],BKN:["Barclays Center","Brooklyn"],CHA:["Spectrum Center","Charlotte"],CHI:["United Center","Chicago"],CLE:["Rocket Arena","Cleveland"],DAL:["American Airlines Center","Dallas"],DEN:["Ball Arena","Denver"],DET:["Little Caesars Arena","Detroit"],GS:["Chase Center","San Francisco"],HOU:["Toyota Center","Houston"],IND:["Gainbridge Fieldhouse","Indianapolis"],LAC:["Intuit Dome","Inglewood"],LAL:["Crypto.com Arena","Los Angeles"],MEM:["FedExForum","Memphis"],MIA:["Kaseya Center","Miami"],MIL:["Fiserv Forum","Milwaukee"],MIN:["Target Center","Minneapolis"],NO:["Smoothie King Center","La Nouvelle-Orléans"],NY:["Madison Square Garden","New York"],OKC:["Paycom Center","Oklahoma City"],ORL:["Kia Center","Orlando"],PHI:["Xfinity Mobile Arena","Philadelphie"],PHX:["Mortgage Matchup Center","Phoenix"],POR:["Moda Center","Portland"],SAC:["Golden 1 Center","Sacramento"],SA:["Frost Bank Center","San Antonio"],TOR:["Scotiabank Arena","Toronto"],UTAH:["Delta Center","Salt Lake City"],WSH:["Capital One Arena","Washington"]};
+const ALI={GSW:"GS",NYK:"NY",SAS:"SA",NOP:"NO",UTA:"UTAH",WAS:"WSH",PHO:"PHX",BRK:"BKN",CHO:"CHA"};
+let PK=null,CAT=[],PR=null,PA={team:"",rar:"",miss:false};
+function loadPK(){let x=null;try{x=JSON.parse(localStorage.getItem("fantasy_panini"))}catch(e){}
+ PK=Object.assign({n:5,t:Date.now(),pity:0,owned:{},opened:0},x||{})}
+function savePK(){try{localStorage.setItem("fantasy_panini",JSON.stringify(PK))}catch(e){}}
+function regen(){if(!PK)loadPK();const H=8*36e5;if(PK.n>=5){PK.t=Date.now();return}const k=Math.floor((Date.now()-PK.t)/H);if(k>0){PK.n=Math.min(5,PK.n+k);PK.t+=k*H;if(PK.n>=5)PK.t=Date.now();savePK()}}
+function givePack(){if(!PK)loadPK();PK.n++;savePK()}
+function tierOf(o,known){return!known?0:o>=90?4:o>=82?3:o>=74?2:o>=66?1:0}
+function buildCat(){buildImg();const known={};[...(D.roster||[]),...D.players,...(D.allRosters||[]).flatMap(t=>t.players)].forEach(p=>{if(p.stats&&p.z)known[cln(p.name)]=p});
+ const out=[];(D.nba||[]).forEach(t=>{
+  t.players.forEach(pl=>{const k=known[cln(pl.name)],o=k?ovr(k):55;out.push({id:"p:"+pl.name,type:"p",name:pl.name,team:t.abbr,tn:t.name,pos:pl.pos,jersey:pl.jersey,o,k,t:tierOf(o,!!k)})});
+  if(t.coach)out.push({id:"c:"+t.abbr,type:"c",name:t.coach,team:t.abbr,tn:t.name,t:2});
+  const a=ARENA[t.abbr]||ARENA[ALI[t.abbr]];if(a)out.push({id:"a:"+t.abbr,type:"a",name:a[0],city:a[1],team:t.abbr,tn:t.name,t:1})});
+ return out}
+let IMG={};
+function buildImg(){IMG={};(D.nba||[]).forEach(t=>t.players.forEach(pl=>{if(pl.id)IMG[cln(pl.name)]=pl.id}))}
+const toCard=p=>({type:"p",name:p.name,team:p.team,pos:p.pos,jersey:"",o:ovr(p),k:p,t:tierOf(ovr(p),true)});
+function ccard(c,q){const T=TIERS[c.t],d=el("div",undefined,"cd "+T[1]+(q===0?" miss":"")),n=el("div",undefined,"in");d.append(n);
+ const top=el("div",undefined,"top"),ph=el("div",undefined,"ph"),miss=q===0;
+ top.append(el("div",miss?"?":(c.type==="p"?(c.k?String(c.o):(c.jersey?"#"+c.jersey:"–")):(c.type==="c"?"ENT":"SALLE")),"ov"),el("div",miss?c.team:(c.type==="p"?c.team+"\n"+(c.pos||""):c.team),"pos"));
+ top.lastChild.style.whiteSpace="pre-line";n.append(top);
+ if(c.type==="p"&&IMG[cln(c.name)]){const im=document.createElement("img");im.src="https://a.espncdn.com/i/headshots/nba/players/full/"+IMG[cln(c.name)]+".png";im.alt=miss?"":c.name;im.loading="lazy";im.referrerPolicy="no-referrer";if(miss)im.className="sil";
+  im.onerror=()=>{im.replaceWith(el("div",miss?"?":c.name.split(" ").map(x=>x[0]).join("").slice(0,2),"emo"))};ph.append(im)}
+ else ph.append(el("div",miss?"?":c.type==="c"?"📋":c.type==="a"?"🏟️":c.name.split(" ").map(x=>x[0]).join("").slice(0,2),"emo"));
+ n.append(ph,el("div",miss?"???":c.name,"nm"));
+ if(!miss&&c.type==="p"&&c.k){const g=el("div",undefined,"st");cats.forEach(k=>{const s=el("span",k);s.append(el("b",String(pv(c.k,k))));g.append(s)});n.append(g)}
+ else if(!miss)n.append(el("div",c.type==="p"?"Stats non suivies":c.type==="c"?"Entraîneur · "+c.tn:"Salle · "+(c.city||"")+" · "+c.tn,"tl"));
+ n.append(el("div",T[0],"tl"));return d}
+function rollTier(w){let r=Math.random()*100,s=0;for(let i=0;5>i;i++){s+=w[i];if(s>r)return i}return 0}
+function pickCard(t){for(let i=t;i>=0;i--){const p=CAT.filter(c=>c.t===i);if(p.length)return p[Math.floor(Math.random()*p.length)]}return CAT[0]}
+function openPack(){regen();if(1>PK.n||!CAT.length)return null;PK.n--;PK.opened++;
+ const cs=[];for(let i=0;5>i;i++)cs.push(pickCard(rollTier(4>i?W4:W5)));
+ if(PK.pity>=9&&!cs.some(c=>c.t>=3))cs[4]=pickCard(3);
+ PK.pity=cs.some(c=>c.t>=3)?0:PK.pity+1;
+ const res=cs.map(c=>{const q=(PK.owned[c.id]||0)+1;PK.owned[c.id]=q;return{c,isNew:q===1,q}});savePK();return res}
+function recycle(){let need=10;for(const id of Object.keys(PK.owned)){while(PK.owned[id]>1&&need>0){PK.owned[id]--;need--}if(!need)break}if(!need){PK.n++;savePK()}}
+function drawOpen(){const box=$("popen");box.textContent="";
+ if(!CAT.length){box.append(el("div","Catalogue NBA indisponible : remplace update.py par la dernière version et relance le robot.","card empty"));return}
+ regen();const uniq=CAT.filter(x=>PK.owned[x.id]>0).length,dups=Object.values(PK.owned).reduce((a,q)=>a+Math.max(0,q-1),0);
+ const c=el("div",undefined,"card");c.append(el("h2","Mon petit panini"),el("div",PK.n+" paquet"+(PK.n>1?"s":""),"big"));
+ const ms=PK.t+8*36e5-Date.now();
+ c.append(el("div",(PK.n>=5?"Stock plein (5) : ouvre un paquet pour relancer le chrono. ":"Prochain paquet gratuit dans "+Math.floor(ms/36e5)+" h "+Math.floor(ms%36e5/6e4)+" min. ")+"Gagne aussi des paquets : duel de cartes gagné, 8/10 ou plus aux lancers francs, ou 10 doublons recyclés. Cartes uniques : "+uniq+"/"+CAT.length+" · doublons : "+dups+".","mut"));
+ const row=el("div",undefined,"catb"),ob=el("button","Ouvrir un paquet","btn"),rb=el("button","Recycler 10 doublons","btn");
+ ob.disabled=1>PK.n;rb.disabled=10>dups;
+ ob.onclick=()=>{const r=openPack();if(r)PR={cs:r,fl:r.map(()=>false),j:-1};drawOpen();drawAlbum()};rb.onclick=()=>{recycle();drawOpen();drawAlbum()};row.append(ob,rb);c.append(row);box.append(c);
+ if(PR){const rc=el("div",undefined,"card");rc.append(el("h3","Clique sur les cartes pour les retourner"));const h=el("div",undefined,"hand");h.style.marginTop="8px";
+  PR.cs.forEach((r,i)=>{const w=el("div");
+   if(PR.fl[i]){const k=ccard(r.c,r.q);if(PR.j===i)k.classList.add("flip");w.append(k,el("div",TIERS[r.c.t][0]+" · "+(r.isNew?"NOUVEAU":"doublon ×"+r.q),"chip "+(r.isNew?"ok":"am")))}
+   else{const b=el("div","NBA","cd bk clk"+(r.c.t>=3?" g"+r.c.t:""));b.onclick=()=>{PR.fl[i]=true;PR.j=i;drawOpen()};w.append(b)}h.append(w)});
+  rc.append(h);if(PR.fl.some(x=>!x)){const b=el("button","Tout révéler","btn");b.style.marginTop="10px";b.onclick=()=>{PR.fl=PR.fl.map(()=>true);PR.j=-1;drawOpen()};rc.append(b)}box.append(rc)}}
+function drawAlbum(){const box=$("palbum");box.textContent="";if(!CAT.length){box.append(el("div","Catalogue NBA indisponible.","card empty"));return}
+ if(!PK)loadPK();const own=c=>PK.owned[c.id]||0,got=CAT.filter(c=>own(c)>0).length;
+ const top=el("div",undefined,"card");top.append(el("h2","Mon album"),el("div",got+" / "+CAT.length+" cartes ("+Math.round(100*got/CAT.length)+"%)","big"));
+ const bar=el("div",undefined,"pbar"),i=document.createElement("i");i.style.width=(100*got/CAT.length)+"%";bar.append(i);top.append(bar);
+ const f=el("div",undefined,"bar"),ts=document.createElement("select"),rs=document.createElement("select");
+ ts.append(new Option("Toutes les équipes",""));(D.nba||[]).forEach(t=>ts.append(new Option(t.name,t.abbr)));ts.value=PA.team;
+ rs.append(new Option("Toutes les raretés",""));TIERS.forEach((t,k)=>rs.append(new Option(t[0],String(k))));rs.value=PA.rar;
+ const ml=document.createElement("label"),mc=document.createElement("input");mc.type="checkbox";mc.checked=PA.miss;ml.append(mc," Manquantes seulement");
+ ts.onchange=()=>{PA.team=ts.value;drawAlbum()};rs.onchange=()=>{PA.rar=rs.value;drawAlbum()};mc.onchange=()=>{PA.miss=mc.checked;drawAlbum()};
+ f.append(ts,rs,ml);top.append(f);box.append(top);
+ (D.nba||[]).filter(t=>!PA.team||t.abbr===PA.team).forEach(t=>{const all=CAT.filter(c=>c.team===t.abbr),have=all.filter(c=>own(c)>0).length;
+  const d=document.createElement("details");d.className="card";const s=document.createElement("summary");s.textContent=t.name+" · "+have+"/"+all.length;d.append(s);
+  d.ontoggle=()=>{if(d.open&&!d.dataset.f){d.dataset.f=1;const g=el("div",undefined,"hand");
+   all.filter(c=>(PA.rar===""||c.t===+PA.rar)&&(!PA.miss||own(c)===0)).sort((a,b)=>b.t-a.t).forEach(c=>{const w=el("div");w.append(ccard(c,own(c)));if(own(c)>1)w.append(el("span","×"+own(c),"qty"));g.append(w)});d.append(g)}};
+  box.append(d)})}
+function drawRates(){const box=$("prates");box.textContent="";if(!CAT.length){box.append(el("div","Catalogue NBA indisponible.","card empty"));return}
+ const c=el("div",undefined,"card");c.append(el("h2","Taux de drop"),el("div","Chaque paquet contient 5 cartes. Les 4 premières suivent le premier tableau, la 5e est garantie Rare ou mieux. Après 9 paquets sans Légendaire, le 10e en contient une. Dans un tier, chaque carte a la même chance. Rareté d'un joueur = sa note actuelle (stats sur 15 jours) ; les joueurs que ton site ne suit pas sont Communs. Les salles sont Rares et les entraîneurs Épiques.","mut"));
+ const tw=el("div",undefined,"tw"),t=el("table"),h=t.insertRow();["Rareté","Cartes 1 à 4","Carte 5","Dans le catalogue"].forEach(x=>h.append(el("th",x)));
+ TIERS.forEach((T,i)=>{const r=t.insertRow();r.insertCell().textContent=T[0];r.insertCell().textContent=W4[i]+" %";r.insertCell().textContent=W5[i]+" %";r.insertCell().textContent=CAT.filter(x=>x.t===i).length+" cartes"});
+ tw.append(t);c.append(tw,el("div","Noms de salles à jour à ma connaissance : les sponsors changent parfois.","mut"));box.append(c)}
+function drawPanini(){if(!PK)loadPK();CAT=buildCat();drawOpen();drawAlbum();drawRates()}
 function draw(){if(!D)return;
  drawLg();
  document.querySelectorAll("#sliders input").forEach(i=>i.disabled=!!(S.auto&&D.matchup));
  const vals=D.players.map(g).filter(v=>v!==null);
  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
- drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal();drawTrades();drawCatch(avg);drawForm();drawPlan(avg);drawOne();drawImpact();drawStade();if(!G)drawDuel();if(!F)drawFT()}
+ drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal();drawTrades();drawCatch(avg);drawForm();drawPlan(avg);drawOne();drawImpact();drawStade();if(!G)drawDuel();if(!F)drawFT();drawPanini()}
 </script></body></html>
