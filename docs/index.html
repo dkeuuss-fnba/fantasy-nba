@@ -59,6 +59,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 .sug{border-bottom:1px solid var(--ln);padding:7px 0;font-size:14px}.sug:last-child{border:0}
 .pl td,.pl th{text-align:center;padding:5px 4px}.pl td:first-child,.pl th:first-child{text-align:left;padding:5px 7px}
 .pl .wk{border-left:3px solid var(--red)}.pl .g{color:var(--ok);font-weight:800}.pl td.free{background:var(--ams)!important;color:var(--am);font-weight:700}.pl td.ben{background:var(--acs)!important;color:var(--ac);font-weight:700}.pl tr.off td{opacity:.45}
+.zp{color:var(--ok);font-weight:700}.zn{color:var(--ko);font-weight:700}
 .empty{padding:18px;text-align:center;color:var(--mut)}
 @media(max-width:640px){nav button{font-size:16px;padding:10px 12px}.wm{font-size:22px}}
 </style></head><body>
@@ -70,7 +71,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 <main id="main">
 <section id="tab-matchup" hidden>
  <div class="subnav"><button class="on" data-pane="p-mu">Vue d'ensemble</button><button data-pane="p-catch">Rattraper</button><button data-pane="p-plan">Planning</button></div>
- <div class="pane" id="p-mu"><div id="mu"></div></div>
+ <div class="pane" id="p-mu"><div id="mu"></div><div id="impact"></div></div>
  <div class="pane" id="p-catch" hidden><div id="catch"></div></div>
  <div class="pane" id="p-plan" hidden><div id="plan"></div></div>
 </section>
@@ -108,13 +109,18 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
  </div>
 </section>
 <section id="tab-trades" hidden>
- <div class="subnav"><button class="on" data-pane="p-trd">Échanges équilibrés</button><button data-pane="p-form">Vendre · acheter</button></div>
+ <div class="subnav"><button class="on" data-pane="p-trd">Échanges équilibrés</button><button data-pane="p-form">Vendre · acheter</button><button data-pane="p-one">Trader un joueur</button></div>
  <div class="pane" id="p-trd">
   <div class="mut" style="margin-bottom:8px">Échanges 1 contre 1 réalistes : valeur de stats proche (moyennes sur 15 jours), salaire proche, et l'échange comble mes catégories faibles. L'autre manager reste libre de refuser.</div>
   <div class="bar"><label>Écart de salaire maximum <input type="text" id="sal" size="4" inputmode="numeric"></label><span class="mut">0 = ne pas filtrer. Utilise la règle de ton cap.</span></div>
   <div id="trd"></div>
  </div>
  <div class="pane" id="p-form" hidden><div id="form"></div></div>
+ <div class="pane" id="p-one" hidden>
+  <div class="mut" style="margin-bottom:8px">Choisis un de tes joueurs : le site liste les joueurs des autres équipes qu'il peut te rapporter, avec une valeur de stats et un salaire proches, et qui améliorent mes catégories faibles. Échanges 1 contre 1 uniquement.</div>
+  <div class="bar"><label>Joueur à échanger <select id="one"></select></label><span class="mut">Le filtre d'écart de salaire de l'onglet « Échanges équilibrés » s'applique aussi ici.</span></div>
+  <div id="onelist"></div>
+ </div>
 </section>
 <section id="tab-ligue" hidden>
  <div class="subnav"><button class="on" data-pane="p-lg">Classement</button><button data-pane="p-sal">Salaires</button></div>
@@ -412,10 +418,72 @@ function drawPlan(avg){const box=$("plan");box.textContent="";
   const r=el("div",undefined,"sug");r.append(el("b",d.l+" "+d.n+" : "+(slots-playing(d.iso))+" place(s) vide(s)  "));
   L.forEach(x=>r.append(el("span",x.p.name+" ("+x.p.team+")","chip")));c2.append(r)});
  box.append(c2)}
+function drawOne(){const sel=$("one"),box=$("onelist");box.textContent="";
+ const L=D.leagueStats,R=D.allRosters||[],mine=(D.roster||[]).filter(p=>p.slot!=="IR");
+ if(!L||!R.length||!mine.length){box.append(el("div","Classement ou rosters indisponibles.","card empty"));return}
+ if(sel.options.length!==mine.length){sel.textContent="";mine.forEach(p=>{const o=document.createElement("option");o.value=p.name;o.textContent=p.name+" ("+p.team+")"+(p.salary?" · "+p.salary:"");sel.append(o)});
+  const fox=mine.find(p=>/fox/i.test(p.name));sel.value=S.one&&mine.some(p=>p.name===S.one)?S.one:(fox?fox.name:mine[0].name);
+  sel.onchange=()=>{S.one=sel.value;save();drawOne()}}
+ const A=mine.find(p=>p.name===sel.value);if(!A)return;
+ const myW=needW(L.me),val=p=>cats.reduce((a,c)=>a+(p.z[c]||0),0),vA=val(A),tol=+S.salTol||0;
+ const sals=R.flatMap(t=>t.players).map(p=>p.salary).filter(Boolean).sort((a,b)=>a-b),med=sals.length?sals[Math.floor(sals.length/2)]:0;
+ const C=[];
+ R.filter(t=>t.id!==L.me).forEach(T=>{const tw=needW(T.id);T.players.filter(b=>b.slot!=="IR"&&b.injury!=="OUT").forEach(B=>{
+  const vB=val(B),dv=vB-vA;if(Math.abs(dv)>Math.max(1.5,0.25*Math.max(Math.abs(vA),Math.abs(vB))))return;
+  let mg=0,tg=0;cats.forEach(c=>{const d=(B.z[c]||0)-(A.z[c]||0);mg+=myW[c]*d;tg-=tw[c]*d});
+  if(0.3>mg)return;
+  const sd=(A.salary&&B.salary)?B.salary-A.salary:null;if(tol>0&&sd!==null&&Math.abs(sd)>tol)return;
+  const pg=(sd!==null&&med)?Math.abs(sd)/med:0,real=Math.abs(dv)+3*pg;
+  C.push({B,T,mg,tg,sd,vB,real,tw,score:mg-1.5*real+0.3*tg})})});
+ C.sort((x,y)=>y.score-x.score);
+ const out=[],per={};for(const c of C){if(out.length>=15)break;if((per[c.T.id]||0)>=3)continue;per[c.T.id]=(per[c.T.id]||0)+1;out.push(c)}
+ const head=el("div",undefined,"card");head.append(el("h2","Trader "+A.name),
+  el("div","Valeur de stats : "+vA.toFixed(1)+(A.salary?" · salaire "+A.salary:"")+" · Pr15 "+(A.pr15??"–")+". "+out.length+" échange(s) trouvé(s) sur "+C.length+" possibles.","mut"));box.append(head);
+ if(!out.length){box.append(el("div","Aucun échange réaliste trouvé. Mets l'écart de salaire à 0 ou choisis un autre joueur.","card empty"));return}
+ out.forEach(({B,T,mg,tg,sd,vB,real,tw})=>{const c=el("div",undefined,"card"),r=el("div",undefined,"sw");
+  r.append(el("span","Tu reçois "+B.name+" ("+B.team+")"+(B.salary?" · "+B.salary:""),"add"),el("span","avec "+T.name,"mut"));c.append(r);
+  const ch=el("div");ch.style.marginTop="6px";const lab=real>=2.5?["À tenter",""]:real>=1?["Équilibré","am"]:["Très équilibré","ok"];
+  ch.append(el("span",lab[0],"chip "+lab[1]));
+  cats.map(k=>[k,myW[k]*((B.z[k]||0)-(A.z[k]||0))]).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>0.4).slice(0,3).forEach(x=>ch.append(el("span","Moi + "+x[0],"chip ok")));
+  cats.map(k=>[k,myW[k]*((B.z[k]||0)-(A.z[k]||0))]).sort((a,b)=>a[1]-b[1]).filter(x=>-0.5>x[1]).slice(0,2).forEach(x=>ch.append(el("span","Moi − "+x[0],"chip ko")));
+  cats.map(k=>[k,tw[k]*((A.z[k]||0)-(B.z[k]||0))]).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>0.4).slice(0,2).forEach(x=>ch.append(el("span","Eux + "+x[0],"chip")));
+  ch.append(el("span","Valeur stats "+vB.toFixed(1),"chip"));if(sd!==null)ch.append(el("span","Écart de salaire "+(sd>0?"+":"")+sd,"chip"));
+  c.append(ch);box.append(c)})}
+let PS={k:"im",dir:-1};
+function drawImpact(){const box=$("impact");box.textContent="";
+ const P=(D.roster||[]).filter(p=>p.slot!=="IR");if(!P.length)return;
+ const pc=c=>c==="FG%"||c==="FT%";
+ const rows=P.map(p=>{const rem=p.injury==="OUT"?0:(p.games||0),n=(p.played||0)+rem,tot={};
+  cats.forEach(c=>{if(pc(c)){const mk=c==="FG%"?"FGM":"FTM",ak=c==="FG%"?"FGA":"FTA";tot[c]={made:(p.vol?p.vol[mk]:0)*n,att:(p.vol?p.vol[ak]:0)*n}}
+   else tot[c]=(p.wk&&p.wk[c]!==undefined)?p.wk[c]+(p.stats[c]||0)*rem:(p.stats[c]||0)*n});
+  return {p,n,rem,tot,real:!!p.wk}});
+ const tp={};["FG%","FT%"].forEach(c=>{const m=rows.reduce((a,r)=>a+r.tot[c].made,0),t=rows.reduce((a,r)=>a+r.tot[c].att,0);tp[c]=t?m/t:0});
+ rows.forEach(r=>{r.v={};cats.forEach(c=>r.v[c]=pc(c)?r.tot[c].made-tp[c]*r.tot[c].att:r.tot[c])});
+ const st={};cats.forEach(c=>{const a=rows.map(r=>r.v[c]),mu=a.reduce((x,y)=>x+y,0)/a.length,sd=Math.sqrt(a.reduce((x,y)=>x+(y-mu)*(y-mu),0)/a.length)||1;st[c]=[mu,sd]});
+ rows.forEach(r=>{r.z={};let pr=0,im=0;cats.forEach(c=>{let z=(r.v[c]-st[c][0])/st[c][1];if(c==="TO")z=-z;r.z[c]=z;pr+=z;im+=wt(c)*z});r.pr=pr;r.im=im});
+ const key=r=>PS.k==="im"?r.im:PS.k==="pr"?r.pr:PS.k==="name"?r.p.name:PS.k==="played"?(r.p.played||0):PS.k==="rem"?r.rem:r.v[PS.k];
+ rows.sort((a,b)=>{const x=key(a),y=key(b);return(typeof x==="string"?x.localeCompare(y):x-y)*PS.dir});
+ const card=el("div",undefined,"card");
+ card.append(el("h2","Impact des joueurs sur la semaine"),
+  el("div","Total projeté de la semaine par joueur (joué + moyenne 15 jours × matchs restants). « Pr sem. » = note de la semaine, comparée à mes autres joueurs (9 catégories à poids égal, TO inversé). « Impact » = la même note pondérée par mes priorités du matchup. FG% et FT% = tirs gagnés ou perdus par rapport à la moyenne de mon équipe. Clique sur un en-tête pour trier du plus au moins impactant.","mut"));
+ const tw=el("div",undefined,"tw"),t=el("table"),h=t.insertRow();
+ [["Joueur","name"],["Joués","played"],["Reste","rem"],["Pr sem.","pr"],["Impact","im"],...cats.map(c=>[c,c])].forEach(([lab,k])=>{
+  const th=el("th",lab+(PS.k===k?(PS.dir>0?" ▲":" ▼"):""));th.className="srt"+(PS.k===k?" on":"");th.tabIndex=0;th.setAttribute("role","button");
+  const go=()=>{if(PS.k===k)PS.dir=-PS.dir;else{PS.k=k;PS.dir=k==="name"?1:-1}drawImpact()};th.onclick=go;th.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}};h.append(th)});
+ rows.forEach((r,i)=>{const tr=t.insertRow(),n=tr.insertCell();n.textContent=(i+1)+". "+r.p.name+" ("+r.p.team+")";
+  const ch=el("span",r.real?"réel":"estimé","chip "+(r.real?"ok":""));ch.style.marginLeft="6px";n.append(ch);
+  if(r.p.injury==="OUT"){const o=el("span","OUT","chip ko");o.style.marginLeft="4px";n.append(o)}
+  [r.p.played||0,r.rem,r.pr.toFixed(1),r.im.toFixed(1)].forEach((v,j)=>{const c=tr.insertCell();c.textContent=v;if(j===3)c.className="sc"});
+  cats.forEach(c=>{const td=tr.insertCell(),v=r.v[c];td.textContent=pc(c)?(v>0?"+":"")+v.toFixed(1):Math.round(v);
+   td.className=r.z[c]>0.5?"zp":(-0.5>r.z[c]?"zn":"")})});
+ const ft=t.insertRow(),f0=ft.insertCell();f0.textContent="Total équipe";f0.style.fontWeight="700";
+ for(let i=0;4>i;i++)ft.insertCell();
+ cats.forEach(c=>{const td=ft.insertCell();td.style.fontWeight="700";td.textContent=pc(c)?(tp[c]*100).toFixed(1)+"%":Math.round(rows.reduce((a,r)=>a+r.v[c],0))});
+ tw.append(t);card.append(tw);box.append(card)}
 function draw(){if(!D)return;
  drawLg();
  document.querySelectorAll("#sliders input").forEach(i=>i.disabled=!!(S.auto&&D.matchup));
  const vals=D.players.map(g).filter(v=>v!==null);
  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
- drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal();drawTrades();drawCatch(avg);drawForm();drawPlan(avg)}
+ drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal();drawTrades();drawCatch(avg);drawForm();drawPlan(avg);drawOne();drawImpact()}
 </script></body></html>
