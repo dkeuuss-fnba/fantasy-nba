@@ -62,6 +62,20 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 .zp{color:var(--ok);font-weight:700}.zn{color:var(--ko);font-weight:700}
 .empty{padding:18px;text-align:center;color:var(--mut)}
 @media(max-width:640px){nav button{font-size:16px;padding:10px 12px}.wm{font-size:22px}}
+.court{position:relative;border-radius:10px;padding:16px;background:linear-gradient(135deg,#c98a4b,#a96b34);overflow:hidden;color:#fff;margin-bottom:12px}
+.court::before{content:"";position:absolute;left:50%;top:50%;width:170px;height:170px;margin:-85px 0 0 -85px;border:3px solid rgba(255,255,255,.5);border-radius:50%}
+.court::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:3px solid rgba(255,255,255,.5)}
+.court>*{position:relative;z-index:1}.court h2{text-shadow:0 2px 6px rgba(0,0,0,.4);font-size:30px}
+.pc{background:linear-gradient(160deg,var(--c1),var(--c2));color:#111;border-radius:10px;padding:10px 10px 8px;border:2px solid rgba(0,0,0,.35);width:158px;text-align:left}
+.pc.lg{--c1:#ffe28a;--c2:#ff9d3c}.pc.go{--c1:#f6d66b;--c2:#c9992b}.pc.si{--c1:#e6ebf1;--c2:#9aa6b4}.pc.br{--c1:#e2b387;--c2:#a96f3d}
+.ov{font:800 38px/1 var(--cond)}.pn{font:700 17px/1.1 var(--cond);text-transform:uppercase;min-height:19px}.pt{font-size:11px;opacity:.75;margin-bottom:6px}
+.ps{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;font-size:11px;font-weight:600}.ps .hl{background:#111;color:#fff;border-radius:3px;padding:0 3px}
+.hand{display:flex;gap:10px;flex-wrap:wrap}.pc.clk{cursor:pointer}.pc.sel{outline:3px solid var(--red)}
+.pc.back{background:repeating-linear-gradient(45deg,#1b2433,#1b2433 8px,#243049 8px,#243049 16px);color:#fff;display:grid;place-items:center;min-height:126px;font:800 34px var(--cond)}
+.catb{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.catb button,.btn{background:var(--red);color:#fff;border:0;border-radius:6px;font:700 17px var(--cond);text-transform:uppercase;letter-spacing:.04em;padding:7px 14px;cursor:pointer}
+.meter{position:relative;height:30px;border-radius:6px;background:linear-gradient(90deg,#c01821 0 30%,#f2b04a 30% 40%,#16794a 40% 60%,#f2b04a 60% 70%,#c01821 70%);margin:14px 0}
+.mk{position:absolute;top:-4px;width:6px;height:38px;background:#fff;border:2px solid #111;border-radius:3px;margin-left:-5px}
+.big{font:800 40px/1 var(--cond)}
 </style></head><body>
 <header class="top">
  <div class="brand"><span class="mark">W</span><div><div class="wm">WAIVERS NBA</div><div class="sub9">9 catégories · salary cap</div></div></div>
@@ -132,12 +146,18 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
   <p class="mut">Compare ces chiffres avec ESPN. Si « Salaire retenu » est faux, une autre colonne est peut-être la bonne.</p>
  </div>
 </section>
+<section id="tab-stade" hidden>
+ <div class="subnav"><button class="on" data-pane="p-st">Mon équipe</button><button data-pane="p-duel">Duel de cartes</button><button data-pane="p-ft">Lancers francs</button></div>
+ <div class="pane" id="p-st"><div id="stade"></div></div>
+ <div class="pane" id="p-duel" hidden><div id="duel"></div></div>
+ <div class="pane" id="p-ft" hidden><div id="ft"></div></div>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const cats=["FG%","FT%","3PM","REB","AST","STL","BLK","TO","PTS"];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const TABS=[["matchup","Mon matchup"],["waivers","Waivers"],["trades","Trades"],["ligue","Ligue"]];
+const TABS=[["matchup","Mon matchup"],["waivers","Waivers"],["trades","Trades"],["ligue","Ligue"],["stade","Mon Stade"]];
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
 let D=null,S={per:"both",salTol:0,prw:1,auto:true,prot:true,core:true,rk:false,hi:true,W:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem("fantasy_s2"))||{})}catch(e){}
@@ -480,10 +500,67 @@ function drawImpact(){const box=$("impact");box.textContent="";
  for(let i=0;4>i;i++)ft.insertCell();
  cats.forEach(c=>{const td=ft.insertCell();td.style.fontWeight="700";td.textContent=pc(c)?(tp[c]*100).toFixed(1)+"%":Math.round(rows.reduce((a,r)=>a+r.v[c],0))});
  tw.append(t);card.append(tw);box.append(card)}
+const sz=p=>cats.reduce((a,c)=>a+(p.z[c]||0),0),ovr=p=>clamp(Math.round(62+1.7*sz(p)),50,99);
+const rar=o=>o>=88?["Légendaire","lg"]:o>=78?["Or","go"]:o>=68?["Argent","si"]:["Bronze","br"];
+const pv=(p,k)=>(k==="FG%"||k==="FT%")?Math.round(p.stats[k]*100)+"%":p.stats[k];
+function pcard(p,hl){const o=ovr(p),r=rar(o),c=el("div",undefined,"pc "+r[1]);
+ c.append(el("div",String(o),"ov"),el("div",p.name,"pn"),el("div",p.team+" · "+r[0],"pt"));
+ const g=el("div",undefined,"ps");cats.forEach(k=>{const s=el("span",k+" "+pv(p,k));if(hl===k)s.className="hl";g.append(s)});c.append(g);return c}
+const shuf=a=>a.slice().sort(()=>Math.random()-.5);
+function drawStade(){const box=$("stade");box.textContent="";const R=(D.roster||[]).filter(p=>p.slot!=="IR"&&p.stats);
+ if(!R.length){box.append(el("div","Roster indisponible.","card empty"));return}
+ const me=D.leagueStats?D.leagueStats.teams.find(t=>t.id===D.leagueStats.me):null,name=D.matchup?D.matchup.myTeam:(me?me.name:"Mon équipe");
+ const S5=R.slice().sort((a,b)=>ovr(b)-ovr(a)),five=S5.slice(0,5),bench=S5.slice(5);
+ const team=Math.round(five.reduce((a,p)=>a+ovr(p),0)/five.length);
+ const ct=el("div",undefined,"court");ct.append(el("h2",name),el("div","Puissance d'équipe (cinq majeur) : "+team+" · cartes calculées à partir des stats sur 15 jours : plus un joueur est fort dans les 9 catégories, plus sa carte est rare."));
+ const hand=el("div",undefined,"hand");hand.style.marginTop="14px";five.forEach(p=>hand.append(pcard(p)));ct.append(hand);box.append(ct);
+ if(bench.length){const c=el("div",undefined,"card");c.append(el("h2","Banc"));const b=el("div",undefined,"hand");bench.forEach(p=>b.append(pcard(p)));c.append(b);box.append(c)}}
+let G=null;
+function oppPool(){const L=[];(D.allRosters||[]).forEach(t=>{if(!D.leagueStats||t.id!==D.leagueStats.me)t.players.forEach(p=>{if(p.stats)L.push(p)})});return L.length?L:D.players}
+function newDuel(){const R=(D.roster||[]).filter(p=>p.slot!=="IR"&&p.stats);if(3>R.length)return;
+ const mh=shuf(R).slice(0,3),av=mh.reduce((a,p)=>a+ovr(p),0)/3;let pool=oppPool().filter(p=>Math.abs(ovr(p)-av)<=12);if(3>pool.length)pool=oppPool();
+ G={mh,oh:shuf(pool).slice(0,3),used:[],oused:[],sel:null,sc:[0,0],log:[]};drawDuel()}
+function playCat(k){const m=G.mh[G.sel],rest=G.oh.map((p,i)=>i).filter(i=>!G.oused.includes(i)),oi=rest[Math.floor(Math.random()*rest.length)],o=G.oh[oi];
+ const d=(k==="TO"?-1:1)*(m.stats[k]-o.stats[k]);G.oused.push(oi);G.used.push(G.sel);
+ if(d>0)G.sc[0]++;else if(0>d)G.sc[1]++;
+ G.log.push({m,o,k,res:d>0?1:(0>d?-1:0)});G.sel=null;drawDuel()}
+function drawDuel(){const box=$("duel");box.textContent="";
+ if(!G){const c=el("div",undefined,"card");c.append(el("h2","Duel de cartes"),el("div","Tu reçois 3 de tes joueurs, l'adversaire 3 joueurs de la ligue de niveau proche. À chaque manche, joue une carte et choisis une catégorie : la meilleure valeur gagne (pour TO, la plus basse). Trois manches, le meilleur total l'emporte.","mut"));
+  const b=el("button","Lancer un duel","btn");b.style.marginTop="10px";b.onclick=newDuel;c.append(b);box.append(c);return}
+ const round=G.used.length,done=round>=3,top=el("div",undefined,"card");
+ top.append(el("h2",done?"Fin du duel":"Manche "+(round+1)+" sur 3"),el("div","Toi "+G.sc[0]+" – "+G.sc[1]+" Adversaire","big"));
+ if(done){top.append(el("div",G.sc[0]>G.sc[1]?"Victoire ! Tes joueurs l'emportent.":G.sc[0]<G.sc[1]?"Défaite cette fois. Rejoue pour prendre ta revanche.":"Égalité parfaite.","mut"));
+  const b=el("button","Rejouer","btn");b.style.marginTop="10px";b.onclick=newDuel;top.append(b)}
+ box.append(top);
+ if(!done){const c=el("div",undefined,"card");c.append(el("h3","Ta main : clique sur une carte"));const h=el("div",undefined,"hand");h.style.marginTop="8px";
+  G.mh.forEach((p,i)=>{if(G.used.includes(i))return;const k=pcard(p);k.classList.add("clk");if(G.sel===i)k.classList.add("sel");k.onclick=()=>{G.sel=i;drawDuel()};h.append(k)});c.append(h);
+  if(G.sel!==null){c.append(el("h3","Choisis la catégorie à jouer avec "+G.mh[G.sel].name));const cb=el("div",undefined,"catb");cats.forEach(k=>{const b=el("button",k+" ("+pv(G.mh[G.sel],k)+")");b.onclick=()=>playCat(k);cb.append(b)});c.append(cb)}
+  const o=el("div",undefined,"hand");o.style.marginTop="10px";G.oh.forEach((p,i)=>{if(!G.oused.includes(i))o.append(el("div","?","pc back"))});c.append(el("h3","Cartes de l'adversaire"),o);box.append(c)}
+ G.log.forEach((l,i)=>{const c=el("div",undefined,"card");c.append(el("h3","Manche "+(i+1)+" · "+l.k+" : "+(l.res>0?"gagnée":l.res<0?"perdue":"égalité")));
+  const h=el("div",undefined,"hand");h.style.marginTop="6px";h.append(pcard(l.m,l.k),pcard(l.o,l.k));c.append(h);box.append(c)})}
+let F=null,raf=0;
+function newFT(name){const p=(D.roster||[]).find(x=>x.name===name);if(!p)return;F={p,shots:0,made:0,streak:0,best:0,pos:0,dir:1,last:0,msg:"Clique sur Tirer quand le curseur est dans la zone verte."};drawFT();loopFT()}
+function loopFT(){cancelAnimationFrame(raf);const step=t=>{const m=$("ftm");if(!F||F.shots>=10||!m||!m.offsetParent)return;
+ const dt=F.last?(t-F.last)/1000:0;F.last=t;F.pos+=F.dir*dt*0.9;if(F.pos>1){F.pos=1;F.dir=-1}if(0>F.pos){F.pos=0;F.dir=1}
+ m.style.left=(F.pos*100)+"%";raf=requestAnimationFrame(step)};F.last=0;raf=requestAnimationFrame(step)}
+function shootFT(){if(!F||F.shots>=10)return;const q=1-Math.min(1,Math.abs(F.pos-0.5)/0.5),b=F.p.stats["FT%"]||0.75,pr=clamp(b*(0.5+0.5*q)+0.35*q*(1-b),0.05,0.98),ok=Math.random()<pr;
+ F.shots++;if(ok){F.made++;F.streak++;F.best=Math.max(F.best,F.streak)}else F.streak=0;
+ F.msg=(ok?"Dans le panier !":"Raté.")+" Précision du timing "+Math.round(q*100)+"%, chance de réussite "+Math.round(pr*100)+"%.";drawFT();if(F.shots<10)loopFT()}
+function drawFT(){const box=$("ft");box.textContent="";const R=(D.roster||[]).filter(p=>p.slot!=="IR"&&p.stats);
+ if(!R.length){box.append(el("div","Roster indisponible.","card empty"));return}
+ const c=el("div",undefined,"card");c.append(el("h2","Concours de lancers francs"));
+ if(!F||F.shots>=10){
+  if(F){c.append(el("div",F.made+" / 10","big"),el("div","Meilleure série : "+F.best+". "+F.p.name+" tire à "+Math.round((F.p.stats["FT%"]||0)*100)+"% en vrai : "+(F.made>=Math.round((F.p.stats["FT%"]||0)*10)?"tu fais mieux que lui !":"il fait mieux que toi.") ,"mut"))}
+  c.append(el("div","10 tirs. Le curseur va et vient : tire quand il est dans la zone verte. Ton timing compte, mais le vrai FT% du joueur décide aussi : un bon tireur pardonne plus.","mut"));
+  const s=document.createElement("select");s.id="ftsel";s.style.margin="10px 8px 0 0";R.slice().sort((a,b)=>(b.stats["FT%"]||0)-(a.stats["FT%"]||0)).forEach(p=>{const o=document.createElement("option");o.value=p.name;o.textContent=p.name+" · FT% "+Math.round((p.stats["FT%"]||0)*100);s.append(o)});
+  const b=el("button",F?"Rejouer":"Commencer","btn");b.onclick=()=>newFT(s.value);c.append(s,b);box.append(c);return}
+ c.append(el("div",F.p.name+" · tir "+(F.shots+1)+" sur 10 · "+F.made+" réussi(s) · série "+F.streak,"big"));
+ const mt=el("div",undefined,"meter"),mk=el("div",undefined,"mk");mk.id="ftm";mk.style.left=(F.pos*100)+"%";mt.append(mk);c.append(mt);
+ const b=el("button","Tirer","btn");b.onclick=shootFT;c.append(b,el("div",F.msg,"mut"));box.append(c)}
 function draw(){if(!D)return;
  drawLg();
  document.querySelectorAll("#sliders input").forEach(i=>i.disabled=!!(S.auto&&D.matchup));
  const vals=D.players.map(g).filter(v=>v!==null);
  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
- drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal();drawTrades();drawCatch(avg);drawForm();drawPlan(avg);drawOne();drawImpact()}
+ drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal();drawTrades();drawCatch(avg);drawForm();drawPlan(avg);drawOne();drawImpact();drawStade();if(!G)drawDuel();if(!F)drawFT()}
 </script></body></html>
