@@ -550,7 +550,7 @@ try:
                 win = (me_v > op_v) if c != "TO" else (op_v > me_v)
                 wins += 1 if win else 0
                 mc2[c] = {"me": round(me_v, 3), "opp": round(op_v, 3), "win": win}
-            upcoming.append({"period": idx + 1, "opponent": names.get(ot.team_id, "?"), "wins": wins, "cats": mc2})
+            upcoming.append({"period": idx + 1, "oppId": ot.team_id, "opponent": names.get(ot.team_id, "?"), "wins": wins, "cats": mc2})
         print("PROCHAINS MATCHUPS:", len(upcoming))
 except Exception as exc:
     print("Classement indisponible:", exc)
