@@ -353,7 +353,7 @@ function drawLg(){const box=$("lg");box.textContent="";const L=D.leagueStats;
  if(U.length){const c2=el("div",undefined,"card");c2.append(el("h2","Prochains matchups : où je risque de perdre"),
   el("div","Comparaison de ta moyenne et de celle de l'adversaire. C'est une tendance, pas une prédiction.","mut"));
   U.forEach(u=>{const d=el("div");d.style.margin="10px 0";
-   d.append(el("h3","Semaine "+u.period+" contre "+u.opponent+" : "+u.wins+" catégories sur 9 en ma faveur"));
+   d.append(el("h3","Semaine "+u.period+" contre "+u.opponent+(u.wins===null||u.wins===undefined?"":" : "+u.wins+" catégories sur 9 en ma faveur")));
    const ch=el("div");cats.forEach(c=>{const x=u.cats[c];if(x)ch.append(el("span",c+(x.win?" ✓":" ✗"),"chip "+(x.win?"ok":"ko")))});
    d.append(ch);c2.append(d)});box.append(c2)}}
 function needW(id){const L=D.leagueStats;if(!L)return null;const t=L.teams.find(x=>x.id===id);if(!t)return null;
@@ -685,7 +685,7 @@ function projTeam(P){const o={tot:{},made:{FG:0,FT:0},att:{FG:0,FT:0},games:0};c
  o.tot["FG%"]=o.att.FG?o.made.FG/o.att.FG:0;o.tot["FT%"]=o.att.FT?o.made.FT/o.att.FT:0;return o}
 function drawNext(avg){const box=$("nxt");box.textContent="";const U=(D.upcoming||[])[0],LS=D.leagueStats;
  const msg=t=>box.append(el("div",t,"card empty"));
- if(!U||!LS||!D.roster)return msg("Pas de matchup suivant trouvé (fin de saison régulière, ou calendrier non lu).");
+ if(!U||!D.roster)return msg("Pas de matchup suivant trouvé (fin de saison régulière, ou calendrier non lu).");
  const oppT=(D.allRosters||[]).find(t=>t.id===U.oppId);
  if(!oppT)return msg("Roster de l'adversaire introuvable : remplace update.py par la dernière version et relance le robot.");
  const me=projTeam(D.roster),op=projTeam(oppT.players),st={},pc=c=>c==="FG%"||c==="FT%";let w=0;
