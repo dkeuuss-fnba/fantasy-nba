@@ -100,6 +100,8 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 .cd.my .in{color:#fff}.cd.my .ph{background:repeating-conic-gradient(from 0deg at 50% 100%,rgba(255,255,255,.16) 0 6deg,transparent 6deg 12deg),radial-gradient(circle at 50% 85%,var(--glow),transparent 70%)}
 .cd.lg .in::after,.cd.my .in::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.38) 50%,transparent 60%);background-size:250% 100%;animation:shine 3.2s infinite}
 @keyframes holo{0%{background-position:0 50%}100%{background-position:300% 50%}}@keyframes shine{0%{background-position:200% 0}100%{background-position:-100% 0}}
+.cd .ph img.cover{width:100%;height:112px;object-fit:cover;filter:none}
+.cd .ph img.face{width:104px;height:104px;object-fit:cover;object-position:top;border-radius:50%;margin-bottom:6px;filter:none;border:3px solid rgba(255,255,255,.75)}
 .cd.miss{filter:grayscale(1) brightness(.35);box-shadow:none;animation:none}.cd.flip{animation:flip .4s}
 .cd.bk{background:repeating-linear-gradient(45deg,#1b2433,#1b2433 8px,#243049 8px,#243049 16px);color:#fff;display:grid;place-items:center;min-height:262px;font:800 34px var(--cond)}
 .cd.bk.clk{cursor:pointer}.cd.bk.clk:hover{outline:3px solid var(--red)}.cd.bk.g3{box-shadow:0 0 16px 4px rgba(255,157,60,.8)}.cd.bk.g4{box-shadow:0 0 22px 6px rgba(179,110,255,.9)}
@@ -116,6 +118,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
  <div class="pane" id="p-catch" hidden><div id="catch"></div></div>
  <div class="pane" id="p-plan" hidden><div id="plan"></div></div>
 </section>
+<section id="tab-next" hidden><div id="nxt"></div></section>
 <section id="tab-waivers" hidden>
  <div class="subnav"><button class="on" data-pane="p-wtab">Joueurs libres</button><button data-pane="p-wadv">Conseils</button></div>
  <div class="pane" id="p-wtab">
@@ -190,7 +193,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 const $=id=>document.getElementById(id);
 const cats=["FG%","FT%","3PM","REB","AST","STL","BLK","TO","PTS"];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const TABS=[["matchup","Mon matchup"],["waivers","Waivers"],["trades","Trades"],["ligue","Ligue"],["stade","Mon Stade"],["panini","Mon petit panini"]];
+const TABS=[["matchup","Mon matchup"],["next","Semaine prochaine"],["waivers","Waivers"],["trades","Trades"],["ligue","Ligue"],["stade","Mon Stade"],["panini","Mon petit panini"]];
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
 let D=null,S={per:"both",salTol:0,prw:1,auto:true,prot:true,core:true,rk:false,hi:true,W:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem("fantasy_s2"))||{})}catch(e){}
@@ -594,21 +597,29 @@ function drawFT(){const box=$("ft");box.textContent="";const R=(D.roster||[]).fi
  const b=el("button","Tirer","btn");b.onclick=shootFT;c.append(b,el("div",F.msg,"mut"));box.append(c)}
 const cln=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/’/g,"'").trim();
 const TIERS=[["Commun","br"],["Rare","si"],["Épique","go"],["Légendaire","lg"],["Mythique","my"]],W4=[60,27,9.5,3,0.5],W5=[0,60,28,10,2];
-const ARENA={ATL:["State Farm Arena","Atlanta"],BOS:["TD Garden","Boston"],BKN:["Barclays Center","Brooklyn"],CHA:["Spectrum Center","Charlotte"],CHI:["United Center","Chicago"],CLE:["Rocket Arena","Cleveland"],DAL:["American Airlines Center","Dallas"],DEN:["Ball Arena","Denver"],DET:["Little Caesars Arena","Detroit"],GS:["Chase Center","San Francisco"],HOU:["Toyota Center","Houston"],IND:["Gainbridge Fieldhouse","Indianapolis"],LAC:["Intuit Dome","Inglewood"],LAL:["Crypto.com Arena","Los Angeles"],MEM:["FedExForum","Memphis"],MIA:["Kaseya Center","Miami"],MIL:["Fiserv Forum","Milwaukee"],MIN:["Target Center","Minneapolis"],NO:["Smoothie King Center","La Nouvelle-Orléans"],NY:["Madison Square Garden","New York"],OKC:["Paycom Center","Oklahoma City"],ORL:["Kia Center","Orlando"],PHI:["Xfinity Mobile Arena","Philadelphie"],PHX:["Mortgage Matchup Center","Phoenix"],POR:["Moda Center","Portland"],SAC:["Golden 1 Center","Sacramento"],SA:["Frost Bank Center","San Antonio"],TOR:["Scotiabank Arena","Toronto"],UTAH:["Delta Center","Salt Lake City"],WSH:["Capital One Arena","Washington"]};
+const ARENA={ATL:["State Farm Arena","Atlanta"],BOS:["TD Garden","Boston"],BKN:["Barclays Center","Brooklyn"],CHA:["Spectrum Center","Charlotte"],CHI:["United Center","Chicago"],CLE:["Rocket Arena","Cleveland",["gund","quicken"]],DAL:["American Airlines Center","Dallas"],DEN:["Ball Arena","Denver"],DET:["Little Caesars Arena","Detroit"],GS:["Chase Center","San Francisco"],HOU:["Toyota Center","Houston"],IND:["Gainbridge Fieldhouse","Indianapolis"],LAC:["Intuit Dome","Inglewood"],LAL:["Crypto.com Arena","Los Angeles"],MEM:["FedExForum","Memphis"],MIA:["Kaseya Center","Miami"],MIL:["Fiserv Forum","Milwaukee"],MIN:["Target Center","Minneapolis"],NO:["Smoothie King Center","La Nouvelle-Orléans"],NY:["Madison Square Garden","New York"],OKC:["Paycom Center","Oklahoma City"],ORL:["Kia Center","Orlando"],PHI:["Xfinity Mobile Arena","Philadelphie",["wells fargo"]],PHX:["Mortgage Matchup Center","Phoenix",["footprint"]],POR:["Moda Center","Portland"],SAC:["Golden 1 Center","Sacramento"],SA:["Frost Bank Center","San Antonio"],TOR:["Scotiabank Arena","Toronto"],UTAH:["Delta Center","Salt Lake City"],WSH:["Capital One Arena","Washington"]};
 const ALI={GSW:"GS",NYK:"NY",SAS:"SA",NOP:"NO",UTA:"UTAH",WAS:"WSH",PHO:"PHX",BRK:"BKN",CHO:"CHA"};
 let PK=null,CAT=[],PR=null,PA={team:"",rar:"",miss:false};
 function loadPK(){let x=null;try{x=JSON.parse(localStorage.getItem("fantasy_panini"))}catch(e){}
- PK=Object.assign({n:5,t:Date.now(),pity:0,owned:{},opened:0},x||{})}
+ PK=Object.assign({n:10,t:Date.now(),pity:0,owned:{},opened:0},x||{})}
 function savePK(){try{localStorage.setItem("fantasy_panini",JSON.stringify(PK))}catch(e){}}
-function regen(){if(!PK)loadPK();const H=8*36e5;if(PK.n>=5){PK.t=Date.now();return}const k=Math.floor((Date.now()-PK.t)/H);if(k>0){PK.n=Math.min(5,PK.n+k);PK.t+=k*H;if(PK.n>=5)PK.t=Date.now();savePK()}}
+function regen(){if(!PK)loadPK();const H=6e4,CAP=10;if(PK.n>=CAP){PK.t=Date.now();return}const k=Math.floor((Date.now()-PK.t)/H);if(k>0){PK.n=Math.min(CAP,PK.n+k);PK.t+=k*H;if(PK.n>=CAP)PK.t=Date.now();savePK()}}
+function tickPK(){if(!PK)return;regen();const nb=$("pkn"),tm=$("pkt");if(!nb)return;nb.textContent=PK.n+" paquet"+(PK.n>1?"s":"");
+ const s=Math.max(0,Math.ceil((PK.t+6e4-Date.now())/1000));tm.textContent=PK.n>=10?"Stock plein (10) : ouvre un paquet pour relancer le chrono.":"Prochain paquet gratuit dans "+s+" s (1 par minute, 10 en stock au maximum).";
+ const ob=$("pkob");if(ob)ob.disabled=1>PK.n}
 function givePack(){if(!PK)loadPK();PK.n++;savePK()}
 function tierOf(o,known){return!known?0:o>=90?4:o>=82?3:o>=74?2:o>=66?1:0}
 function buildCat(){buildImg();const known={};[...(D.roster||[]),...D.players,...(D.allRosters||[]).flatMap(t=>t.players)].forEach(p=>{if(p.stats&&p.z)known[cln(p.name)]=p});
  const out=[];(D.nba||[]).forEach(t=>{
   t.players.forEach(pl=>{const k=known[cln(pl.name)],o=k?ovr(k):55;out.push({id:"p:"+pl.name,type:"p",name:pl.name,team:t.abbr,tn:t.name,pos:pl.pos,jersey:pl.jersey,o,k,t:tierOf(o,!!k)})});
   if(t.coach)out.push({id:"c:"+t.abbr,type:"c",name:t.coach,team:t.abbr,tn:t.name,t:2});
-  const a=ARENA[t.abbr]||ARENA[ALI[t.abbr]];if(a)out.push({id:"a:"+t.abbr,type:"a",name:a[0],city:a[1],team:t.abbr,tn:t.name,t:1})});
+  const a=ARENA[t.abbr]||ARENA[ALI[t.abbr]];if(a)out.push({id:"a:"+t.abbr,type:"a",name:a[0],city:a[1],alt:a[2]||[],team:t.abbr,tn:t.name,t:1})});
  return out}
+const WK=(()=>{let m={};try{m=JSON.parse(localStorage.getItem("fantasy_wiki"))||{}}catch(e){}return m})();
+function wikiImg(key,query,musts){return new Promise(res=>{if(key in WK)return res(WK[key]);
+ fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=320&gsrsearch="+encodeURIComponent(query))
+  .then(r=>r.json()).then(j=>{const pg=Object.values((j.query||{}).pages||{}).sort((a,b)=>a.index-b.index).find(p=>p.thumbnail&&musts.some(t=>cln(p.title).includes(t)));
+   const u=pg?pg.thumbnail.source:"";WK[key]=u;try{localStorage.setItem("fantasy_wiki",JSON.stringify(WK))}catch(e){}res(u)}).catch(()=>res(""))})}
 let IMG={};
 function buildImg(){IMG={};(D.nba||[]).forEach(t=>t.players.forEach(pl=>{if(pl.id)IMG[cln(pl.name)]=pl.id}))}
 const toCard=p=>({type:"p",name:p.name,team:p.team,pos:p.pos,jersey:"",o:ovr(p),k:p,t:tierOf(ovr(p),true)});
@@ -618,7 +629,9 @@ function ccard(c,q){const T=TIERS[c.t],d=el("div",undefined,"cd "+T[1]+(q===0?" 
  top.lastChild.style.whiteSpace="pre-line";n.append(top);
  if(c.type==="p"&&IMG[cln(c.name)]){const im=document.createElement("img");im.src="https://a.espncdn.com/i/headshots/nba/players/full/"+IMG[cln(c.name)]+".png";im.alt=miss?"":c.name;im.loading="lazy";im.referrerPolicy="no-referrer";if(miss)im.className="sil";
   im.onerror=()=>{im.replaceWith(el("div",miss?"?":c.name.split(" ").map(x=>x[0]).join("").slice(0,2),"emo"))};ph.append(im)}
- else ph.append(el("div",miss?"?":c.type==="c"?"📋":c.type==="a"?"🏟️":c.name.split(" ").map(x=>x[0]).join("").slice(0,2),"emo"));
+ else{const emo=el("div",miss?"?":c.type==="c"?"📋":c.type==="a"?"🏟️":c.name.split(" ").map(x=>x[0]).join("").slice(0,2),"emo");ph.append(emo);
+  if(!miss&&(c.type==="a"||c.type==="c")){const isA=c.type==="a",musts=isA?[cln(c.name).split(" ")[0],...(c.alt||[])]:[cln(c.name).split(" ").slice(-1)[0]];
+   wikiImg(c.id,isA?c.name+" "+c.tn+" arena":c.name+" basketball coach",musts).then(u=>{if(!u)return;const im=document.createElement("img");im.className=isA?"cover":"face";im.alt=c.name;im.referrerPolicy="no-referrer";im.onload=()=>emo.replaceWith(im);im.src=u})}}
  n.append(ph,el("div",miss?"???":c.name,"nm"));
  if(!miss&&c.type==="p"&&c.k){const g=el("div",undefined,"st");cats.forEach(k=>{const s=el("span",k);s.append(el("b",String(pv(c.k,k))));g.append(s)});n.append(g)}
  else if(!miss)n.append(el("div",c.type==="p"?"Stats non suivies":c.type==="c"?"Entraîneur · "+c.tn:"Salle · "+(c.city||"")+" · "+c.tn,"tl"));
@@ -634,12 +647,11 @@ function recycle(){let need=10;for(const id of Object.keys(PK.owned)){while(PK.o
 function drawOpen(){const box=$("popen");box.textContent="";
  if(!CAT.length){box.append(el("div","Catalogue NBA indisponible : remplace update.py par la dernière version et relance le robot.","card empty"));return}
  regen();const uniq=CAT.filter(x=>PK.owned[x.id]>0).length,dups=Object.values(PK.owned).reduce((a,q)=>a+Math.max(0,q-1),0);
- const c=el("div",undefined,"card");c.append(el("h2","Mon petit panini"),el("div",PK.n+" paquet"+(PK.n>1?"s":""),"big"));
- const ms=PK.t+8*36e5-Date.now();
- c.append(el("div",(PK.n>=5?"Stock plein (5) : ouvre un paquet pour relancer le chrono. ":"Prochain paquet gratuit dans "+Math.floor(ms/36e5)+" h "+Math.floor(ms%36e5/6e4)+" min. ")+"Gagne aussi des paquets : duel de cartes gagné, 8/10 ou plus aux lancers francs, ou 10 doublons recyclés. Cartes uniques : "+uniq+"/"+CAT.length+" · doublons : "+dups+".","mut"));
+ const c=el("div",undefined,"card");const nb=el("div",undefined,"big");nb.id="pkn";const tm=el("div",undefined,"mut");tm.id="pkt";
+ c.append(el("h2","Mon petit panini"),nb,tm,el("div","Gagne aussi des paquets : duel de cartes gagné, 8/10 ou plus aux lancers francs, ou 10 doublons recyclés. Cartes uniques : "+uniq+"/"+CAT.length+" · doublons : "+dups+".","mut"));
  const row=el("div",undefined,"catb"),ob=el("button","Ouvrir un paquet","btn"),rb=el("button","Recycler 10 doublons","btn");
- ob.disabled=1>PK.n;rb.disabled=10>dups;
- ob.onclick=()=>{const r=openPack();if(r)PR={cs:r,fl:r.map(()=>false),j:-1};drawOpen();drawAlbum()};rb.onclick=()=>{recycle();drawOpen();drawAlbum()};row.append(ob,rb);c.append(row);box.append(c);
+ ob.id="pkob";ob.disabled=1>PK.n;rb.disabled=10>dups;
+ ob.onclick=()=>{const r=openPack();if(r)PR={cs:r,fl:r.map(()=>false),j:-1};drawOpen();drawAlbum()};rb.onclick=()=>{recycle();drawOpen();drawAlbum()};row.append(ob,rb);c.append(row);box.append(c);tickPK();
  if(PR){const rc=el("div",undefined,"card");rc.append(el("h3","Clique sur les cartes pour les retourner"));const h=el("div",undefined,"hand");h.style.marginTop="8px";
   PR.cs.forEach((r,i)=>{const w=el("div");
    if(PR.fl[i]){const k=ccard(r.c,r.q);if(PR.j===i)k.classList.add("flip");w.append(k,el("div",TIERS[r.c.t][0]+" · "+(r.isNew?"NOUVEAU":"doublon ×"+r.q),"chip "+(r.isNew?"ok":"am")))}
@@ -661,15 +673,48 @@ function drawAlbum(){const box=$("palbum");box.textContent="";if(!CAT.length){bo
    all.filter(c=>(PA.rar===""||c.t===+PA.rar)&&(!PA.miss||own(c)===0)).sort((a,b)=>b.t-a.t).forEach(c=>{const w=el("div");w.append(ccard(c,own(c)));if(own(c)>1)w.append(el("span","×"+own(c),"qty"));g.append(w)});d.append(g)}};
   box.append(d)})}
 function drawRates(){const box=$("prates");box.textContent="";if(!CAT.length){box.append(el("div","Catalogue NBA indisponible.","card empty"));return}
- const c=el("div",undefined,"card");c.append(el("h2","Taux de drop"),el("div","Chaque paquet contient 5 cartes. Les 4 premières suivent le premier tableau, la 5e est garantie Rare ou mieux. Après 9 paquets sans Légendaire, le 10e en contient une. Dans un tier, chaque carte a la même chance. Rareté d'un joueur = sa note actuelle (stats sur 15 jours) ; les joueurs que ton site ne suit pas sont Communs. Les salles sont Rares et les entraîneurs Épiques.","mut"));
+ const c=el("div",undefined,"card");c.append(el("h2","Taux de drop"),el("div","Chaque paquet contient 5 cartes. Les 4 premières suivent le premier tableau, la 5e est garantie Rare ou mieux. Après 9 paquets sans Légendaire, le 10e en contient une. Dans un tier, chaque carte a la même chance. Rareté d'un joueur = sa note actuelle (stats sur 15 jours) ; les joueurs que ton site ne suit pas sont Communs. Les salles sont Rares et les entraîneurs Épiques. Photos des salles et des entraîneurs : Wikipédia / Wikimedia Commons (licences libres variées).","mut"));
  const tw=el("div",undefined,"tw"),t=el("table"),h=t.insertRow();["Rareté","Cartes 1 à 4","Carte 5","Dans le catalogue"].forEach(x=>h.append(el("th",x)));
  TIERS.forEach((T,i)=>{const r=t.insertRow();r.insertCell().textContent=T[0];r.insertCell().textContent=W4[i]+" %";r.insertCell().textContent=W5[i]+" %";r.insertCell().textContent=CAT.filter(x=>x.t===i).length+" cartes"});
  tw.append(t);c.append(tw,el("div","Noms de salles à jour à ma connaissance : les sponsors changent parfois.","mut"));box.append(c)}
-function drawPanini(){if(!PK)loadPK();CAT=buildCat();drawOpen();drawAlbum();drawRates()}
+function drawPanini(){if(!PK)loadPK();if(!window._pkt)window._pkt=setInterval(tickPK,1000);CAT=buildCat();drawOpen();drawAlbum();drawRates()}
+function projTeam(P){const o={tot:{},made:{FG:0,FT:0},att:{FG:0,FT:0},games:0};cats.forEach(c=>o.tot[c]=0);
+ P.filter(p=>p.slot!=="IR"&&p.slot!=="BE"&&p.injury!=="OUT").forEach(p=>{const n=p.gamesNext||0;o.games+=n;
+  cats.forEach(c=>{if(c!=="FG%"&&c!=="FT%")o.tot[c]+=(p.stats[c]||0)*n});
+  if(p.vol){o.made.FG+=p.vol.FGM*n;o.att.FG+=p.vol.FGA*n;o.made.FT+=p.vol.FTM*n;o.att.FT+=p.vol.FTA*n}});
+ o.tot["FG%"]=o.att.FG?o.made.FG/o.att.FG:0;o.tot["FT%"]=o.att.FT?o.made.FT/o.att.FT:0;return o}
+function drawNext(avg){const box=$("nxt");box.textContent="";const U=(D.upcoming||[])[0],LS=D.leagueStats;
+ const msg=t=>box.append(el("div",t,"card empty"));
+ if(!U||!LS||!D.roster)return msg("Pas de matchup suivant trouvé (fin de saison régulière, ou calendrier non lu).");
+ const oppT=(D.allRosters||[]).find(t=>t.id===U.oppId);
+ if(!oppT)return msg("Roster de l'adversaire introuvable : remplace update.py par la dernière version et relance le robot.");
+ const me=projTeam(D.roster),op=projTeam(oppT.players),st={},pc=c=>c==="FG%"||c==="FT%";let w=0;
+ cats.forEach(c=>{const a=me.tot[c],b=op.tot[c],diff=c==="TO"?b-a:a-b,strong=pc(c)?Math.abs(diff)>0.02:Math.abs(diff)>0.15*Math.max(Math.abs(b),1);
+  st[c]=diff>0?(strong?"win_big":"win_close"):(strong?"lose_big":"lose_close");if(diff>0)w++});
+ const head=el("div",undefined,"card");head.append(el("h2","Semaine "+U.period+" : "+(D.matchup?D.matchup.myTeam:"Mon équipe")+" contre "+U.opponent));
+ const ch=el("div");ch.append(el("span","Projection : "+w+" catégories gagnées, "+(9-w)+" perdues","chip "+(w>=5?"ok":"ko")),
+  el("span","Matchs des joueurs actifs : toi "+me.games+", lui "+op.games,"chip"));
+ head.append(ch,el("div","Estimation à partir des moyennes sur 15 jours × matchs de la semaine prochaine, avec les rosters et blessés actuels. Tout peut changer d'ici là (ajouts, blessures, échanges).","mut"));box.append(head);
+ const gr=el("div",undefined,"grid");
+ cats.forEach(c=>{const t=el("div",undefined,"tile "+st[c]),r1=el("div",undefined,"row"),r2=el("div",undefined,"row"),r0=el("div",undefined,"row");
+  r0.append(el("b",c));r1.append(el("span","Moi","mut"),el("span",fmt(c,me.tot[c])));r2.append(el("span","Lui","mut"),el("span",fmt(c,op.tot[c])));
+  t.append(r0,r1,r2,el("div",L[st[c]],"st"));gr.append(t)});box.append(gr);
+ const dp=dropPool(avg),dr=dp.length?dp[0].p:null,fas=D.players.filter(p=>p.injury!=="OUT"&&(p.gamesNext||0)>0),card=el("div",undefined,"card");
+ card.append(el("h2","À préparer pour cette semaine"),el("div","Joueurs libres qui comblent un retard projeté"+(dr?", en lâchant "+dr.name:"")+". Rappel : les ajouts se font avant le début de la semaine.","mut"));let n=0;
+ cats.forEach(c=>{if(!st[c].startsWith("lose"))return;n++;const b=el("div");b.style.margin="12px 0 4px";
+  if(c==="TO"){b.append(el("h3","TO : "+Math.round(me.tot.TO-op.tot.TO)+" pertes de balle de trop projetées"),el("div","Un ajout ne réduit pas les TO : vise des joueurs à peu de pertes de balle.","mut"));card.append(b);return}
+  if(pc(c)){const k=c==="FG%"?"FG":"FT",mk=c==="FG%"?"FGM":"FTM",ak=c==="FG%"?"FGA":"FTA";
+   b.append(el("h3",c+" : "+(me.tot[c]*100).toFixed(1)+"% contre "+(op.tot[c]*100).toFixed(1)+"%"));card.append(b);
+   fas.map(p=>{const m=me.made[k]+p.vol[mk]*p.gamesNext-(dr&&dr.vol?dr.vol[mk]*(dr.gamesNext||0):0),a=me.att[k]+p.vol[ak]*p.gamesNext-(dr&&dr.vol?dr.vol[ak]*(dr.gamesNext||0):0);return{p,v:a>0?m/a:0}})
+    .sort((x,y)=>y.v-x.v).slice(0,3).forEach(o=>{const ok=o.v>op.tot[c],r=el("div",undefined,"sug");r.append(el("span","Ajoute "+o.p.name+" ("+o.p.team+") : "+(o.v*100).toFixed(1)+"% · "+o.p.gamesNext+" matchs ","add"),el("span",ok?"✓ bascule":"ne suffit pas","chip "+(ok?"ok":"ko")));card.append(r)});return}
+  const gap=op.tot[c]-me.tot[c];b.append(el("h3",c+" : il manquera "+Math.round(gap)+" ("+Math.round(me.tot[c])+" contre "+Math.round(op.tot[c])+")"));card.append(b);
+  fas.map(p=>({p,v:(p.stats[c]||0)*p.gamesNext,net:(p.stats[c]||0)*p.gamesNext-(dr?(dr.stats[c]||0)*(dr.gamesNext||0):0)})).sort((x,y)=>y.net-x.net).slice(0,3).forEach(o=>{
+   const ok=o.net>=gap,r=el("div",undefined,"sug");r.append(el("span","Ajoute "+o.p.name+" ("+o.p.team+") : "+o.p.gamesNext+" matchs × "+o.p.stats[c]+" = +"+Math.round(o.v)+" (net +"+Math.round(o.net)+") ","add"),el("span",ok?"✓ bascule":"comble "+Math.max(0,Math.round(100*o.net/gap))+"%","chip "+(ok?"ok":"")));card.append(r)})});
+ if(!n)card.append(el("div","Tu gagnes toutes les catégories en projection : rien à préparer.","mut"));box.append(card)}
 function draw(){if(!D)return;
  drawLg();
  document.querySelectorAll("#sliders input").forEach(i=>i.disabled=!!(S.auto&&D.matchup));
  const vals=D.players.map(g).filter(v=>v!==null);
  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
- drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal();drawTrades();drawCatch(avg);drawForm();drawPlan(avg);drawOne();drawImpact();drawStade();if(!G)drawDuel();if(!F)drawFT();drawPanini()}
+ drawMu();drawSug(avg);drawOpp();drawTable(avg);drawSal();drawTrades();drawCatch(avg);drawForm();drawPlan(avg);drawOne();drawImpact();drawStade();if(!G)drawDuel();if(!F)drawFT();drawNext(avg);drawPanini()}
 </script></body></html>
