@@ -555,6 +555,51 @@ try:
 except Exception as exc:
     print("Classement indisponible:", exc)
 
+# ---------- Calendrier des matchups lu directement chez ESPN (fiable même sans box score) ----------
+try:
+    hdr4 = {}
+    s2, sw = os.environ.get("ESPN_S2"), os.environ.get("SWID")
+    if s2 and sw:
+        hdr4["Cookie"] = f"espn_s2={s2}; SWID={sw}"
+    sd = http_json("https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/"
+                   f"{Y}/segments/0/leagues/{cfg['league_id']}?view=mMatchupScore", hdr4)
+    cur_raw = (sd.get("status") or {}).get("currentMatchupPeriod") or lg.currentMatchupPeriod
+    tnames = {t.team_id: t.team_name for t in lg.teams}
+    nxt = []
+    for mt in sd.get("schedule", []):
+        per = mt.get("matchupPeriodId")
+        h_id = (mt.get("home") or {}).get("teamId")
+        a_id = (mt.get("away") or {}).get("teamId")
+        if per is None or cur_raw >= per or per > cur_raw + 4:
+            continue
+        if TID not in (h_id, a_id):
+            continue
+        opp_id = a_id if h_id == TID else h_id
+        if opp_id is not None:
+            nxt.append({"period": per, "oppId": opp_id, "opponent": tnames.get(opp_id, "?")})
+    nxt.sort(key=lambda x: x["period"])
+    print("CALENDRIER LIGUE:", len(sd.get("schedule", [])), "matchups | période courante", cur_raw, "| mes prochains adversaires:",
+          [(n["period"], n["opponent"]) for n in nxt])
+    if nxt:
+        av = globals().get("avgs") or {}
+        new_up = []
+        for n in nxt:
+            entry = dict(n, wins=None, cats={})
+            if league_stats and TID in av and n["oppId"] in av:
+                mc3, wins = {}, 0
+                for c in CATS:
+                    me_v, op_v = av[TID].get(c), av[n["oppId"]].get(c)
+                    if me_v is None or op_v is None:
+                        continue
+                    win = (me_v > op_v) if c != "TO" else (op_v > me_v)
+                    wins += 1 if win else 0
+                    mc3[c] = {"me": round(me_v, 3), "opp": round(op_v, 3), "win": win}
+                entry["wins"], entry["cats"] = wins, mc3
+            new_up.append(entry)
+        upcoming = new_up
+except Exception as exc:
+    print("Calendrier de ligue indisponible:", exc)
+
 for r in rows + roster_rows + [p for t in all_rosters for p in t["players"]]:
     r.pop("_s", None)
     r.pop("_t", None)
