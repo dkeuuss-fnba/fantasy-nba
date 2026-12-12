@@ -3,6 +3,10 @@ from zoneinfo import ZoneInfo
 import feedparser
 from espn_api.basketball import League
 
+try:
+    sys.stdout.reconfigure(line_buffering=True)
+except Exception:
+    pass
 cfg = json.load(open("config.json"))
 Y = cfg["season"]
 TID = cfg["team_id"]
@@ -35,16 +39,22 @@ def norm(t):
     return ALIAS.get(t, t)
 
 CV = {"PTS": 0.38, "REB": 0.5, "AST": 0.55, "STL": 0.85, "BLK": 1.0, "3PM": 0.75, "TO": 0.6}
+BL_KEYS = list(CATS) + ["MIN", "FGM", "FGA", "FTM", "FTA"]
+def _num(x):
+    try:
+        return float(x)
+    except Exception:
+        return 0.0
 def blend(p):
-    parts = [(get_avg(p, k), w) for k, w in (("last_15", 0.45), ("total", 0.30), ("last_7", 0.25))]
-    parts = [(a, w) for a, w in parts if a]
-    if not parts:
+    try:
+        parts = [(get_avg(p, k), w) for k, w in (("last_15", 0.45), ("total", 0.30), ("last_7", 0.25))]
+        parts = [(a, w) for a, w in parts if isinstance(a, dict) and a]
+        if not parts:
+            return {}
+        tw = sum(w for _, w in parts)
+        return {k: sum(_num(a.get(k)) * w for a, w in parts) / tw for k in BL_KEYS}
+    except Exception:
         return {}
-    tw = sum(w for _, w in parts)
-    keys = set()
-    for a, _ in parts:
-        keys |= set(a.keys())
-    return {k: sum((a.get(k) or 0) * w for a, w in parts) / tw for k in keys}
 def play_prob(p):
     stt = str(getattr(p, "injuryStatus", "") or "")
     if stt in ("OUT", "SUSPENSION", "INJURY_RESERVE"):
