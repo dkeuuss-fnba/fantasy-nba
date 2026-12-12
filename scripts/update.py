@@ -1,4 +1,4 @@
-import time, json, os, sys, operator, unicodedata, urllib.request, statistics as st, datetime as dt
+import math, time, json, os, sys, operator, unicodedata, urllib.request, statistics as st, datetime as dt
 from zoneinfo import ZoneInfo
 import feedparser
 from espn_api.basketball import League
@@ -33,6 +33,25 @@ ALIAS = {"GSW": "GS", "NYK": "NY", "SAS": "SA", "NOP": "NO", "UTA": "UTAH", "WAS
 def norm(t):
     t = (t or "").upper()
     return ALIAS.get(t, t)
+
+CV = {"PTS": 0.38, "REB": 0.5, "AST": 0.55, "STL": 0.85, "BLK": 1.0, "3PM": 0.75, "TO": 0.6}
+def blend(p):
+    parts = [(get_avg(p, k), w) for k, w in (("last_15", 0.45), ("total", 0.30), ("last_7", 0.25))]
+    parts = [(a, w) for a, w in parts if a]
+    if not parts:
+        return {}
+    tw = sum(w for _, w in parts)
+    keys = set()
+    for a, _ in parts:
+        keys |= set(a.keys())
+    return {k: sum((a.get(k) or 0) * w for a, w in parts) / tw for k in keys}
+def play_prob(p):
+    stt = str(getattr(p, "injuryStatus", "") or "")
+    if stt in ("OUT", "SUSPENSION", "INJURY_RESERVE"):
+        return 0.0
+    return 0.7 if stt == "DAY_TO_DAY" else 1.0
+def Phi(z):
+    return 0.5 * (1 + math.erf(z / math.sqrt(2)))
 
 # ---------- Buzz (flux d'actualité) ----------
 FEEDS = list(cfg["rss"]) + ["https://www.cbssports.com/rss/headlines/nba/", "https://sports.yahoo.com/nba/rss.xml"]
@@ -240,6 +259,7 @@ def make_row(p, with_dates=True):
         return None
     team = getattr(p, "proTeam", "")
     ab = norm(team)
+    bl = blend(p)
     sch = sched.get(ab, [])
     now_d = [d for d in sch if this_end >= d]
     nxt_d = [d for d in sch if d > this_end]
@@ -268,6 +288,7 @@ def make_row(p, with_dates=True):
         "oppoMin": round(min(sum(x["min"] for x in outs), 60), 1),
         "stats": {c: round(s15.get(c) or 0, 2) for c in CATS},
         "vol": {k: round(s15.get(k) or 0, 2) for k in ("FGM", "FGA", "FTM", "FTA")},
+        "proj": {c: round(bl.get(c) or s15.get(c) or 0, 2) for c in CATS}, "pp": play_prob(p),
         "_s": s15, "_t": tot,
     }
 
@@ -408,26 +429,30 @@ def frac(x):
 
 def team_proj(team):
     tot = {c: 0.0 for c in CATS}
-    games = 0
+    var = {c: 0.0 for c in CATS}
+    games = 0.0
     ex = {"FGM": 0.0, "FGA": 0.0, "FTM": 0.0, "FTA": 0.0}
     cur = {"FGA": 0.0, "FTA": 0.0}
     for pl in getattr(team, "roster", []):
         if str(getattr(pl, "lineupSlot", "") or "") in ("BE", "IR"):
             continue
-        if getattr(pl, "injuryStatus", "") == "OUT":
+        pp = play_prob(pl)
+        if pp == 0:
             continue
-        a = get_avg(pl, "last_15") or get_avg(pl, "total")
+        a = blend(pl) or get_avg(pl, "last_15") or get_avg(pl, "total")
         ab = norm(getattr(pl, "proTeam", ""))
-        n = g_now.get(ab, 0) if have_cal else 0
+        n_raw = g_now.get(ab, 0) if have_cal else 0
+        n = n_raw * pp
         games += n
         for c in CATS:
             if c not in PCT:
                 tot[c] += (a.get(c) or 0) * n
+                var[c] += n * ((CV.get(c, 0.6) * (a.get(c) or 0)) ** 2)
         for k in ex:
             ex[k] += (a.get(k) or 0) * n
         for k in cur:
             cur[k] += (a.get(k) or 0) * played.get(ab, 0)
-    return tot, games, ex, cur
+    return tot, games, ex, cur, var
 
 def proj_pct(pct, att, ex, km, ka):
     den = att + ex[ka]
@@ -449,8 +474,8 @@ try:
         my_team = b.home_team if mine_home else b.away_team
         opp = b.away_team if mine_home else b.home_team
         print("MATCHUP: période", mp, "| clés stats:", list((my_st or {}).keys()))
-        pm, gm, exm, curm = team_proj(my_team)
-        po, go, exo, curo = team_proj(opp)
+        pm, gm, exm, curm, vm = team_proj(my_team)
+        po, go, exo, curo, vo = team_proj(opp)
         print("MATCHS RESTANTS: moi", gm, "| adversaire", go)
         wk = {}
         try:
@@ -468,7 +493,7 @@ try:
         for r in roster_rows:
             if clean(r["name"]) in wk:
                 r["wk"] = wk[clean(r["name"])]
-        mc, auto = {}, {}
+        mc, auto, probs = {}, {}, []
         for c in CATS:
             me, op = getc(my_st, c), getc(op_st, c)
             if me is None or op is None:
@@ -477,30 +502,46 @@ try:
             if c in PCT:
                 me, op = frac(me), frac(op)
                 km, ka = ("FGM", "FGA") if c == "FG%" else ("FTM", "FTA")
-                if curm[ka] + exm[ka] > 0 and curo[ka] + exo[ka] > 0:
-                    ve = {"meMade": round(me * curm[ka] + exm[km], 2), "meAtt": round(curm[ka] + exm[ka], 2),
-                          "opMade": round(op * curo[ka] + exo[km], 2), "opAtt": round(curo[ka] + exo[ka], 2)}
+                att_m, att_o = curm[ka] + exm[ka], curo[ka] + exo[ka]
+                if att_m > 0 and att_o > 0:
+                    ve = {"meMade": round(me * curm[ka] + exm[km], 2), "meAtt": round(att_m, 2),
+                          "opMade": round(op * curo[ka] + exo[km], 2), "opAtt": round(att_o, 2)}
                 meP = proj_pct(me, curm[ka], exm, km, ka)
                 opP = proj_pct(op, curo[ka], exo, km, ka)
                 if meP is None or opP is None:
-                    meP, opP = me, op
+                    meP, opP, sd = me, op, 0.015
+                else:
+                    sdm = 1.3 * math.sqrt(max(meP * (1 - meP), 1e-9) * max(exm[ka], 0)) / att_m
+                    sdo = 1.3 * math.sqrt(max(opP * (1 - opP), 1e-9) * max(exo[ka], 0)) / att_o
+                    sd = math.sqrt(sdm * sdm + sdo * sdo)
                 diff = meP - opP
-                strong = abs(diff) > 0.02
             else:
                 meP, opP = me + pm[c], op + po[c]
                 diff = (opP - meP) if c == "TO" else (meP - opP)
-                strong = abs(diff) > 0.15 * max(abs(opP), 1)
-            if diff > 0:
-                state = "win_big" if strong else "win_close"
+                sd = 1.15 * math.sqrt(vm[c] + vo[c])
+            if 1e-9 > sd:
+                prob = 1.0 if diff > 0 else (0.5 if diff == 0 else 0.0)
             else:
-                state = "lose_big" if strong else "lose_close"
+                prob = Phi(diff / sd)
+            state = "win_big" if prob >= 0.85 else "win_close" if prob >= 0.5 else "lose_close" if prob >= 0.15 else "lose_big"
+            probs.append(prob)
             nd = 3 if c in PCT else 1
-            mc[c] = {"me": round(me, 3), "opp": round(op, 3), "meP": round(meP, nd), "oppP": round(opP, nd), "state": state, **ve}
-            auto[c] = {"win_big": 0.5, "win_close": 2, "lose_close": 3, "lose_big": 0.5}[state]
+            mc[c] = {"me": round(me, 3), "opp": round(op, 3), "meP": round(meP, nd), "oppP": round(opP, nd),
+                     "state": state, "p": round(prob, 3), **ve}
+            auto[c] = round((0.5 + 2.5 * (1 - abs(2 * prob - 1))) * 2) / 2
+        dist = [1.0]
+        for p_ in probs:
+            nxt_d = [0.0] * (len(dist) + 1)
+            for i_, v_ in enumerate(dist):
+                nxt_d[i_] += v_ * (1 - p_)
+                nxt_d[i_ + 1] += v_ * p_
+            dist = nxt_d
+        win_prob = round(sum(dist[5:]), 3) if len(probs) == 9 else None
         if mc:
             matchup = {"period": mp, "opponent": getattr(opp, "team_name", "Adversaire"),
                        "myTeam": getattr(my_team, "team_name", "Mon équipe"),
-                       "myGames": gm, "oppGames": go, "cats": mc, "auto": auto}
+                       "myGames": round(gm, 1), "oppGames": round(go, 1), "winProb": win_prob,
+                       "expCats": round(sum(probs), 2), "cats": mc, "auto": auto}
         break
     print("MATCHUP lu:", bool(matchup))
 except Exception as ex:
