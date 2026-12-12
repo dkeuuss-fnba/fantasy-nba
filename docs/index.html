@@ -241,9 +241,10 @@ function drawMu(){const box=$("mu");box.textContent="";const m=D.matchup;
  head.append(el("h2",m.myTeam+" vs "+m.opponent));
  const chips=el("div");
  chips.append(el("span","Projection : "+w+" catégories gagnées, "+(cats.length-w)+" perdues","chip "+(w>=5?"ok":"ko")),
-  el("span","Matchs restants : toi "+m.myGames+", lui "+m.oppGames,"chip"),
+  ...(m.winProb===null||m.winProb===undefined?[]:[el("span","Chances de gagner le matchup : "+Math.round(100*m.winProb)+" %","chip "+(m.winProb>=0.5?"ok":"ko"))]),
+  el("span","Matchs restants (pondérés par la présence) : toi "+m.myGames+", lui "+m.oppGames,"chip"),
   el("span",S.auto?"Priorités automatiques actives":"Priorités manuelles","chip am"));
- head.append(chips,el("div","Période "+m.period+". La projection ajoute aux totaux actuels la moyenne par match de tes joueurs actifs × leurs matchs restants.","mut"));
+ head.append(chips,el("div","Période "+m.period+". La projection ajoute aux totaux actuels le rythme de chaque joueur actif (15 derniers jours, saison et 7 derniers jours combinés) × ses matchs restants, réduits pour les joueurs incertains. Les chances tiennent compte de la variabilité des matchs restants : plus il reste de matchs, plus c'est incertain.","mut"));
  box.append(head);
  const gr=el("div",undefined,"grid");
  cats.forEach(c=>{const x=m.cats[c];if(!x)return;
@@ -251,7 +252,7 @@ function drawMu(){const box=$("mu");box.textContent="";const m=D.matchup;
   const top=el("div",undefined,"row");top.append(el("b",c),el("span","priorité "+m.auto[c],"mut"));
   const a=el("div",undefined,"row");a.append(el("span","Actuel","mut"),el("span",fmt(c,x.me)+" – "+fmt(c,x.opp)));
   const b=el("div",undefined,"row");b.append(el("span","Projeté","mut"),el("span",fmt(c,x.meP)+" – "+fmt(c,x.oppP)));
-  t.append(top,a,b,el("div",L[x.state],"st"));gr.append(t)});
+  t.append(top,a,b,el("div",L[x.state],"st"));if(x.p!==undefined)t.append(el("div","Chances de gagner : "+Math.round(100*x.p)+" %","mut"));gr.append(t)});
  box.append(gr)}
 
 function drawSug(avg){const box=$("sug");box.textContent="";
@@ -403,7 +404,10 @@ function dropPool(avg){const val=p=>cats.reduce((a,c)=>a+(p.z[c]||0),0);
  if(S.core){const top=D.roster.filter(p=>p.salary).sort((a,b)=>b.salary-a.salary).slice(0,3).map(p=>p.name);
   pool=pool.filter(p=>!top.includes(p.name)).sort((a,b)=>val(a)-val(b)).slice(0,4)}
  return pool.map(p=>({p,s:base(p,avg)})).sort((a,b)=>a.s-b.s)}
-const contrib=(p,c)=>(p.stats[c]||0)*(p.games||0);
+const CV={PTS:.38,REB:.5,AST:.55,STL:.85,BLK:1,"3PM":.75,TO:.6};
+const Phi=z=>{const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+const rt=(p,c)=>((p.proj||p.stats)[c]||0),av=p=>p.pp===undefined?1:p.pp;
+const contrib=(p,c)=>rt(p,c)*(p.games||0)*av(p);
 function pctAfter(c,m,add,drop){const x=m.cats[c];if(!x||!x.meAtt)return null;
  const mk=c==="FG%"?"FGM":"FTM",ak=c==="FG%"?"FGA":"FTA",n=add.games||0,nd=drop?(drop.games||0):0;
  const made=x.meMade+n*add.vol[mk]-(drop?nd*drop.vol[mk]:0),att=x.meAtt+n*add.vol[ak]-(drop?nd*drop.vol[ak]:0);
@@ -509,9 +513,9 @@ let PS={k:"im",dir:-1};
 function drawImpact(){const box=$("impact");box.textContent="";
  const P=(D.roster||[]).filter(p=>p.slot!=="IR");if(!P.length)return;
  const pc=c=>c==="FG%"||c==="FT%";
- const rows=P.map(p=>{const rem=p.injury==="OUT"?0:(p.games||0),n=(p.played||0)+rem,tot={};
+ const rows=P.map(p=>{const rem=(p.injury==="OUT"?0:(p.games||0))*av(p),n=(p.played||0)+rem,tot={};
   cats.forEach(c=>{if(pc(c)){const mk=c==="FG%"?"FGM":"FTM",ak=c==="FG%"?"FGA":"FTA";tot[c]={made:(p.vol?p.vol[mk]:0)*n,att:(p.vol?p.vol[ak]:0)*n}}
-   else tot[c]=(p.wk&&p.wk[c]!==undefined)?p.wk[c]+(p.stats[c]||0)*rem:(p.stats[c]||0)*n});
+   else tot[c]=(p.wk&&p.wk[c]!==undefined)?p.wk[c]+rt(p,c)*rem:rt(p,c)*n});
   return {p,n,rem,tot,real:!!p.wk}});
  const tp={};["FG%","FT%"].forEach(c=>{const m=rows.reduce((a,r)=>a+r.tot[c].made,0),t=rows.reduce((a,r)=>a+r.tot[c].att,0);tp[c]=t?m/t:0});
  rows.forEach(r=>{r.v={};cats.forEach(c=>r.v[c]=pc(c)?r.tot[c].made-tp[c]*r.tot[c].att:r.tot[c])});
@@ -678,9 +682,10 @@ function drawRates(){const box=$("prates");box.textContent="";if(!CAT.length){bo
  TIERS.forEach((T,i)=>{const r=t.insertRow();r.insertCell().textContent=T[0];r.insertCell().textContent=W4[i]+" %";r.insertCell().textContent=W5[i]+" %";r.insertCell().textContent=CAT.filter(x=>x.t===i).length+" cartes"});
  tw.append(t);c.append(tw,el("div","Noms de salles à jour à ma connaissance : les sponsors changent parfois.","mut"));box.append(c)}
 function drawPanini(){if(!PK)loadPK();if(!window._pkt)window._pkt=setInterval(tickPK,1000);CAT=buildCat();drawOpen();drawAlbum();drawRates()}
-function projTeam(P){const o={tot:{},made:{FG:0,FT:0},att:{FG:0,FT:0},games:0};cats.forEach(c=>o.tot[c]=0);
- P.filter(p=>p.slot!=="IR"&&p.slot!=="BE"&&p.injury!=="OUT").forEach(p=>{const n=p.gamesNext||0;o.games+=n;
-  cats.forEach(c=>{if(c!=="FG%"&&c!=="FT%")o.tot[c]+=(p.stats[c]||0)*n});
+function pwin(ps){let d=[1];cats.forEach(c=>{const p=ps[c],n=Array(d.length+1).fill(0);d.forEach((v,i)=>{n[i]+=v*(1-p);n[i+1]+=v*p});d=n});return d.slice(5).reduce((a,b)=>a+b,0)}
+function projTeam(P){const o={tot:{},var:{},made:{FG:0,FT:0},att:{FG:0,FT:0},games:0};cats.forEach(c=>{o.tot[c]=0;o.var[c]=0});
+ P.filter(p=>p.slot!=="IR"&&p.slot!=="BE"&&p.injury!=="OUT").forEach(p=>{const pp=av(p),nr=p.gamesNext||0,n=nr*pp;o.games+=n;
+  cats.forEach(c=>{if(c!=="FG%"&&c!=="FT%"){o.tot[c]+=rt(p,c)*n;o.var[c]+=n*Math.pow((CV[c]||.6)*rt(p,c),2)}});
   if(p.vol){o.made.FG+=p.vol.FGM*n;o.att.FG+=p.vol.FGA*n;o.made.FT+=p.vol.FTM*n;o.att.FT+=p.vol.FTA*n}});
  o.tot["FG%"]=o.att.FG?o.made.FG/o.att.FG:0;o.tot["FT%"]=o.att.FT?o.made.FT/o.att.FT:0;return o}
 function drawNext(avg){const box=$("nxt");box.textContent="";const U=(D.upcoming||[])[0],LS=D.leagueStats;
@@ -688,17 +693,19 @@ function drawNext(avg){const box=$("nxt");box.textContent="";const U=(D.upcoming
  if(!U||!D.roster)return msg("Pas de matchup suivant trouvé (fin de saison régulière, ou calendrier non lu).");
  const oppT=(D.allRosters||[]).find(t=>t.id===U.oppId);
  if(!oppT)return msg("Roster de l'adversaire introuvable : remplace update.py par la dernière version et relance le robot.");
- const me=projTeam(D.roster),op=projTeam(oppT.players),st={},pc=c=>c==="FG%"||c==="FT%";let w=0;
- cats.forEach(c=>{const a=me.tot[c],b=op.tot[c],diff=c==="TO"?b-a:a-b,strong=pc(c)?Math.abs(diff)>0.02:Math.abs(diff)>0.15*Math.max(Math.abs(b),1);
-  st[c]=diff>0?(strong?"win_big":"win_close"):(strong?"lose_big":"lose_close");if(diff>0)w++});
+ const me=projTeam(D.roster),op=projTeam(oppT.players),st={},ps={},pc=c=>c==="FG%"||c==="FT%";let w=0;
+ cats.forEach(c=>{const a=me.tot[c],b=op.tot[c];let p;
+  if(pc(c)){const k=c==="FG%"?"FG":"FT",sm=me.att[k]?1.3*Math.sqrt(Math.max(1e-9,a*(1-a)/me.att[k])):0.03,so=op.att[k]?1.3*Math.sqrt(Math.max(1e-9,b*(1-b)/op.att[k])):0.03;p=Phi((a-b)/Math.sqrt(sm*sm+so*so))}
+  else{const sd=1.15*Math.sqrt(me.var[c]+op.var[c]),d=c==="TO"?b-a:a-b;p=sd>0?Phi(d/sd):(d>0?1:0)}
+  ps[c]=p;st[c]=p>=0.85?"win_big":p>=0.5?"win_close":p>=0.15?"lose_close":"lose_big";if(p>=0.5)w++});
  const head=el("div",undefined,"card");head.append(el("h2","Semaine "+U.period+" : "+(D.matchup?D.matchup.myTeam:"Mon équipe")+" contre "+U.opponent));
- const ch=el("div");ch.append(el("span","Projection : "+w+" catégories gagnées, "+(9-w)+" perdues","chip "+(w>=5?"ok":"ko")),
+ const pw=pwin(ps),ch=el("div");ch.append(el("span","Chances de gagner le matchup : "+Math.round(100*pw)+" %","chip "+(pw>=0.5?"ok":"ko")),el("span","Projection : "+w+" catégories gagnées, "+(9-w)+" perdues","chip "+(w>=5?"ok":"ko")),
   el("span","Matchs des joueurs actifs : toi "+me.games+", lui "+op.games,"chip"));
  head.append(ch,el("div","Estimation à partir des moyennes sur 15 jours × matchs de la semaine prochaine, avec les rosters et blessés actuels. Tout peut changer d'ici là (ajouts, blessures, échanges).","mut"));box.append(head);
  const gr=el("div",undefined,"grid");
  cats.forEach(c=>{const t=el("div",undefined,"tile "+st[c]),r1=el("div",undefined,"row"),r2=el("div",undefined,"row"),r0=el("div",undefined,"row");
   r0.append(el("b",c));r1.append(el("span","Moi","mut"),el("span",fmt(c,me.tot[c])));r2.append(el("span","Lui","mut"),el("span",fmt(c,op.tot[c])));
-  t.append(r0,r1,r2,el("div",L[st[c]],"st"));gr.append(t)});box.append(gr);
+  t.append(r0,r1,r2,el("div",L[st[c]],"st"),el("div","Chances de gagner : "+Math.round(100*ps[c])+" %","mut"));gr.append(t)});box.append(gr);
  const dp=dropPool(avg),dr=dp.length?dp[0].p:null,fas=D.players.filter(p=>p.injury!=="OUT"&&(p.gamesNext||0)>0),card=el("div",undefined,"card");
  card.append(el("h2","À préparer pour cette semaine"),el("div","Joueurs libres qui comblent un retard projeté"+(dr?", en lâchant "+dr.name:"")+". Rappel : les ajouts se font avant le début de la semaine.","mut"));let n=0;
  cats.forEach(c=>{if(!st[c].startsWith("lose"))return;n++;const b=el("div");b.style.margin="12px 0 4px";
@@ -708,7 +715,7 @@ function drawNext(avg){const box=$("nxt");box.textContent="";const U=(D.upcoming
    fas.map(p=>{const m=me.made[k]+p.vol[mk]*p.gamesNext-(dr&&dr.vol?dr.vol[mk]*(dr.gamesNext||0):0),a=me.att[k]+p.vol[ak]*p.gamesNext-(dr&&dr.vol?dr.vol[ak]*(dr.gamesNext||0):0);return{p,v:a>0?m/a:0}})
     .sort((x,y)=>y.v-x.v).slice(0,3).forEach(o=>{const ok=o.v>op.tot[c],r=el("div",undefined,"sug");r.append(el("span","Ajoute "+o.p.name+" ("+o.p.team+") : "+(o.v*100).toFixed(1)+"% · "+o.p.gamesNext+" matchs ","add"),el("span",ok?"✓ bascule":"ne suffit pas","chip "+(ok?"ok":"ko")));card.append(r)});return}
   const gap=op.tot[c]-me.tot[c];b.append(el("h3",c+" : il manquera "+Math.round(gap)+" ("+Math.round(me.tot[c])+" contre "+Math.round(op.tot[c])+")"));card.append(b);
-  fas.map(p=>({p,v:(p.stats[c]||0)*p.gamesNext,net:(p.stats[c]||0)*p.gamesNext-(dr?(dr.stats[c]||0)*(dr.gamesNext||0):0)})).sort((x,y)=>y.net-x.net).slice(0,3).forEach(o=>{
+  fas.map(p=>({p,v:rt(p,c)*p.gamesNext*av(p),net:rt(p,c)*p.gamesNext*av(p)-(dr?rt(dr,c)*(dr.gamesNext||0)*av(dr):0)})).sort((x,y)=>y.net-x.net).slice(0,3).forEach(o=>{
    const ok=o.net>=gap,r=el("div",undefined,"sug");r.append(el("span","Ajoute "+o.p.name+" ("+o.p.team+") : "+o.p.gamesNext+" matchs × "+o.p.stats[c]+" = +"+Math.round(o.v)+" (net +"+Math.round(o.net)+") ","add"),el("span",ok?"✓ bascule":"comble "+Math.max(0,Math.round(100*o.net/gap))+"%","chip "+(ok?"ok":"")));card.append(r)})});
  if(!n)card.append(el("div","Tu gagnes toutes les catégories en projection : rien à préparer.","mut"));box.append(card)}
 function draw(){if(!D)return;
